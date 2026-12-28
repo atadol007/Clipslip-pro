@@ -61,23 +61,21 @@ export function Step2Split() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900 dark:text-[#E8ECF8]">
+        <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
           Split Planner
         </h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-[#8B94B3]">
+        <p className="mt-1 text-sm font-medium text-slate-600 dark:text-sky-200/80">
           Strict sequential cuts only — Part 2 always starts where Part 1 ended.
         </p>
       </div>
 
-      {/* Mode Switch */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 dark:bg-[#0B0F1A] p-1.5">
+      {/* Mode Switch — 3D Glass Tabs */}
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() => updateSplit({ mode: 'equal' })}
-          className={`min-h-[44px] rounded-lg py-2 text-sm font-semibold ${
-            sp.mode === 'equal'
-              ? 'bg-white dark:bg-[#1A2138] text-slate-900 dark:text-[#E8ECF8] shadow-sm'
-              : 'text-slate-600 dark:text-[#8B94B3]'
+          className={`min-h-[50px] rounded-2xl py-2.5 text-sm font-extrabold ${
+            sp.mode === 'equal' ? 'btn-3d-primary' : 'btn-3d-glass'
           }`}
         >
           Equal parts
@@ -93,10 +91,8 @@ export function Step2Split() {
                   : project.clips.map((c) => Math.max(1, Math.round(c.duration))),
             })
           }
-          className={`min-h-[44px] rounded-lg py-2 text-sm font-semibold ${
-            sp.mode === 'custom'
-              ? 'bg-white dark:bg-[#1A2138] text-slate-900 dark:text-[#E8ECF8] shadow-sm'
-              : 'text-slate-600 dark:text-[#8B94B3]'
+          className={`min-h-[50px] rounded-2xl py-2.5 text-sm font-extrabold ${
+            sp.mode === 'custom' ? 'btn-3d-primary' : 'btn-3d-glass'
           }`}
         >
           Custom durations
@@ -104,28 +100,28 @@ export function Step2Split() {
       </div>
 
       {/* Live summary */}
-      <div className="rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] px-4 py-3 text-sm text-slate-700 dark:text-[#E8ECF8] tabular-nums">
-        <span className="font-bold">{plan.segments.length} parts</span>{' '}
+      <div className="glass-card rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-white tabular-nums">
+        <span className="font-extrabold text-sky-700 dark:text-sky-300">{plan.segments.length} parts</span>{' '}
         ×{' '}
-        <span>
+        <span className="font-bold">
           {sp.mode === 'equal' ? `${sp.secondsPerPart}s` : 'custom'}
         </span>{' '}
-        = <span className="font-mono font-semibold">{formatTime(plan.validation.usedSec, false, 'latin')}</span> of{' '}
-        <span className="font-mono font-semibold">{formatTime(project.source.durationSec, false, 'latin')}</span>{' '}
-        <span className="text-slate-500 dark:text-[#8B94B3]">
+        = <span className="font-mono font-extrabold">{formatTime(plan.validation.usedSec, false, 'latin')}</span> of{' '}
+        <span className="font-mono font-extrabold">{formatTime(project.source.durationSec, false, 'latin')}</span>{' '}
+        <span className="text-slate-600 dark:text-sky-200/80">
           ({formatTime(plan.validation.remainingSec, false, 'latin')} left)
         </span>
       </div>
 
       {plan.validation.blockingError && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-sm text-red-700 dark:text-red-300">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-red-400/50 bg-red-500/12 p-3.5 text-sm font-semibold text-red-700 dark:text-red-300">
           <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
           <span>{plan.validation.blockingError}</span>
         </div>
       )}
 
       {plan.validation.overflowWarning && (
-        <div className="space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-800 dark:text-amber-300">
+        <div className="space-y-2.5 rounded-2xl border border-amber-400/50 bg-amber-500/12 p-3.5 text-sm font-semibold text-amber-800 dark:text-amber-300">
           <div className="flex items-start gap-2">
             <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
             <span>{plan.validation.overflowWarning}</span>
@@ -136,7 +132,7 @@ export function Step2Split() {
                 key={fix.id}
                 type="button"
                 onClick={() => updateSplit(fix.patch)}
-                className="min-h-[40px] rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold hover:bg-amber-500/25"
+                className="btn-3d-glass min-h-[42px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold"
               >
                 {fix.label}
               </button>
@@ -149,15 +145,15 @@ export function Step2Split() {
         <div className="space-y-4">
           {/* Number of parts */}
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800 dark:text-[#E8ECF8]">
+            <label className="mb-2 block text-sm font-extrabold text-slate-900 dark:text-white">
               Number of parts (1–500)
             </label>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 aria-label="Decrease parts"
                 onClick={() => updateSplit({ partsCount: Math.max(1, sp.partsCount - 1) })}
-                className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] hover:border-[#7C5CFF]"
+                className="btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl"
               >
                 <Minus className="h-5 w-5" />
               </button>
@@ -167,22 +163,22 @@ export function Step2Split() {
                 max={500}
                 value={sp.partsCount}
                 onChange={(e) => updateSplit({ partsCount: Math.max(1, Math.min(500, Number(e.target.value) || 1)) })}
-                className="h-12 flex-1 rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#0B0F1A] px-3 text-center font-mono text-base font-bold tabular-nums"
+                className="h-13 flex-1 rounded-2xl border-2 border-white/85 dark:border-sky-300/25 bg-white/75 dark:bg-slate-900/55 px-3 text-center font-mono text-lg font-extrabold text-slate-900 dark:text-white tabular-nums shadow-inner"
               />
               <button
                 type="button"
                 aria-label="Increase parts"
                 onClick={() => updateSplit({ partsCount: Math.min(500, sp.partsCount + 1) })}
-                className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] hover:border-[#7C5CFF]"
+                className="btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl"
               >
                 <Plus className="h-5 w-5" />
               </button>
             </div>
           </div>
 
-          {/* Seconds per part + quick chips */}
+          {/* Seconds per part + 3D quick chips */}
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800 dark:text-[#E8ECF8]">
+            <label className="mb-2 block text-sm font-extrabold text-slate-900 dark:text-white">
               Seconds per part
             </label>
             <input
@@ -191,18 +187,16 @@ export function Step2Split() {
               step={1}
               value={sp.secondsPerPart}
               onChange={(e) => updateSplit({ secondsPerPart: Math.max(1, Number(e.target.value) || 1) })}
-              className="h-12 w-full rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#0B0F1A] px-4 font-mono text-base font-bold tabular-nums"
+              className="h-13 w-full rounded-2xl border-2 border-white/85 dark:border-sky-300/25 bg-white/75 dark:bg-slate-900/55 px-4 font-mono text-lg font-extrabold text-slate-900 dark:text-white tabular-nums shadow-inner"
             />
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2.5">
               {QUICK_SECONDS.map((sec) => (
                 <button
                   key={sec}
                   type="button"
                   onClick={() => updateSplit({ secondsPerPart: sec })}
-                  className={`min-h-[42px] rounded-xl px-3.5 py-2 font-mono text-sm font-semibold border ${
-                    sp.secondsPerPart === sec
-                      ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD]'
-                      : 'border-slate-200 dark:border-[#262E48] text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF]'
+                  className={`min-h-[44px] rounded-2xl px-4 py-2 font-mono text-sm font-extrabold ${
+                    sp.secondsPerPart === sec ? 'btn-3d-active' : 'btn-3d-glass'
                   }`}
                 >
                   {sec}s
@@ -210,25 +204,25 @@ export function Step2Split() {
               ))}
             </div>
             {overPlatformLimit && (
-              <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+              <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
                 Exceeds {activePlatform.name} limit ({activePlatform.maxDurationSec}s).
               </p>
             )}
           </div>
 
           {/* Helper buttons */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={handleCoverWhole}
-              className="min-h-[46px] rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#1A2138] px-3.5 py-2.5 text-sm font-semibold text-slate-800 dark:text-[#E8ECF8] hover:border-[#7C5CFF]"
+              className="btn-3d-glass min-h-[50px] rounded-2xl px-4 py-2.5 text-sm font-extrabold"
             >
               Cover whole video
             </button>
             <button
               type="button"
               onClick={handleDivideEvenly}
-              className="min-h-[46px] rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#1A2138] px-3.5 py-2.5 text-sm font-semibold text-slate-800 dark:text-[#E8ECF8] hover:border-[#7C5CFF]"
+              className="btn-3d-glass min-h-[50px] rounded-2xl px-4 py-2.5 text-sm font-extrabold"
             >
               Divide into {sp.partsCount} equal
             </button>

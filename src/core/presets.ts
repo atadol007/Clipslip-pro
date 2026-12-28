@@ -180,13 +180,13 @@ export const LAYOUT_TEMPLATES: DesignTemplate[] = [
 ];
 
 export const EXPORT_PRESETS = [
-  { id: 'yt_shorts', name: 'YouTube Shorts', ratio: '9:16', res: '1080p', fps: '30', quality: 'balanced', crf: 20 },
-  { id: 'ig_reels', name: 'Instagram Reels', ratio: '9:16', res: '1080p', fps: '30', quality: 'balanced', crf: 20 },
-  { id: 'tiktok', name: 'TikTok', ratio: '9:16', res: '1080p', fps: '30', quality: 'high', crf: 18 },
-  { id: 'fb_reels', name: 'Facebook Reels', ratio: '9:16', res: '1080p', fps: '30', quality: 'balanced', crf: 21 },
-  { id: 'whatsapp', name: 'WhatsApp (Small)', ratio: '9:16', res: '480p', fps: '24', quality: 'fast', crf: 26 },
-  { id: 'yt_16_9', name: 'YouTube 16:9', ratio: '16:9', res: '1080p', fps: '30', quality: 'high', crf: 18 },
-  { id: 'square_post', name: 'Square Post 1:1', ratio: '1:1', res: '1080p', fps: '30', quality: 'balanced', crf: 20 },
-  { id: 'max_quality', name: 'Max Quality', ratio: '9:16', res: '1440p', fps: '60', quality: 'high', crf: 16 },
-  { id: 'small_file', name: 'Small File', ratio: '9:16', res: '720p', fps: '24', quality: 'fast', crf: 25 },
+  { id: 'yt_shorts', name: 'YouTube Shorts', ratio: '9:16', res: '1080p', fps: '60', quality: 'high', crf: 18 },
+  { id: 'ig_reels', name: 'Instagram Reels', ratio: '9:16', res: '1080p', fps: '60', quality: 'high', crf: 18 },
+  { id: 'tiktok', name: 'TikTok', ratio: '9:16', res: '1080p', fps: '60', quality: 'high', crf: 18 },
+  { id: 'fb_reels', name: 'Facebook Reels', ratio: '9:16', res: '1080p', fps: '60', quality: 'balanced', crf: 20 },
+  { id: 'whatsapp', name: 'WhatsApp (Small)', ratio: '9:16', res: '480p', fps: '30', quality: 'fast', crf: 25 },
+  { id: 'yt_16_9', name: 'YouTube 16:9', ratio: '16:9', res: '1080p', fps: '60', quality: 'high', crf: 18 },
+  { id: 'square_post', name: 'Square Post 1:1', ratio: '1:1', res: '1080p', fps: '60', quality: 'high', crf: 18 },
+  { id: 'max_quality', name: 'Max Quality (60 FPS)', ratio: '9:16', res: '1440p', fps: '60', quality: 'high', crf: 16 },
+  { id: 'small_file', name: 'Small File', ratio: '9:16', res: '720p', fps: '30', quality: 'fast', crf: 24 },
 ] as const;

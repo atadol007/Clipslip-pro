@@ -36,7 +36,7 @@ const STORAGE_KEY_PROJECTS = 'clipsplit_pro_projects_v2';
 const STORAGE_KEY_BRANDS = 'clipsplit_pro_brands_v2';
 const STORAGE_KEY_HISTORY = 'clipsplit_pro_history_v2';
 const STORAGE_KEY_TEMPLATES = 'clipsplit_pro_templates_v2';
-const STORAGE_KEY_UI = 'clipsplit_pro_ui_v2';
+const STORAGE_KEY_UI = 'clipsplit_pro_ui_v3';
 const MAX_UNDO = 50;
 
 function safeLoad<T>(key: string, fallback: T): T {
@@ -129,6 +129,8 @@ interface AppState {
   toasts: ToastItem[];
   mobilePreviewExpanded: boolean;
   quickDownloadClipIndex: number | null;
+  finishStudioOpen: boolean;
+  finishStudioAutoStart: boolean;
 
   // Data
   projects: Project[];
@@ -158,6 +160,8 @@ interface AppState {
   setMobilePreviewExpanded: (expanded: boolean) => void;
   requestQuickDownloadClip: (clipIndex: number) => void;
   clearQuickDownloadClip: () => void;
+  openFinishStudio: (autoStart?: boolean) => void;
+  closeFinishStudio: () => void;
   addToast: (message: string, type?: ToastItem['type']) => void;
   dismissToast: (id: string) => void;
 
@@ -262,7 +266,7 @@ export const useAppStore = create<AppState>()(
       activeView: 'editor',
       activeStep: 2,
       uiLanguage: 'en',
-      theme: initialUi.theme ?? 'dark',
+      theme: initialUi.theme ?? 'light',
       selectedClipIndex: 1,
       currentTimeSec: 1.5,
       isPlaying: false,
@@ -275,6 +279,8 @@ export const useAppStore = create<AppState>()(
       toasts: [],
       mobilePreviewExpanded: true,
       quickDownloadClipIndex: null,
+      finishStudioOpen: false,
+      finishStudioAutoStart: false,
 
       projects: initialProjects.length > 0 ? initialProjects : [demoInitial],
       activeProjectId: initialProjects[0]?.id ?? demoInitial.id,
@@ -326,6 +332,15 @@ export const useAppStore = create<AppState>()(
         s.quickDownloadClipIndex = clipIndex;
       }),
       clearQuickDownloadClip: () => set((s) => { s.quickDownloadClipIndex = null; }),
+      openFinishStudio: (autoStart = true) => set((s) => {
+        s.isPlaying = false;
+        s.finishStudioOpen = true;
+        s.finishStudioAutoStart = autoStart;
+      }),
+      closeFinishStudio: () => set((s) => {
+        s.finishStudioOpen = false;
+        s.finishStudioAutoStart = false;
+      }),
 
       addToast: (message, type = 'info') => {
         const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;

@@ -11271,6 +11271,19 @@ var createLucideIcon = (iconName, iconNode) => {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ArrowLeft = createLucideIcon("arrow-left", [["path", {
+	d: "m12 19-7-7 7-7",
+	key: "1l729n"
+}], ["path", {
+	d: "M19 12H5",
+	key: "x3x0zl"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Calendar = createLucideIcon("calendar", [
 	["path", {
 		d: "M8 2v4",
@@ -11570,6 +11583,50 @@ var FileText = createLucideIcon("file-text", [
 	["path", {
 		d: "M16 17H8",
 		key: "z1uh3a"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Film = createLucideIcon("film", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
+	}],
+	["path", {
+		d: "M7 3v18",
+		key: "bbkbws"
+	}],
+	["path", {
+		d: "M3 7.5h4",
+		key: "zfgn84"
+	}],
+	["path", {
+		d: "M3 12h18",
+		key: "1i2n21"
+	}],
+	["path", {
+		d: "M3 16.5h4",
+		key: "1230mu"
+	}],
+	["path", {
+		d: "M17 3v18",
+		key: "in4fa5"
+	}],
+	["path", {
+		d: "M17 7.5h4",
+		key: "myr1c1"
+	}],
+	["path", {
+		d: "M17 16.5h4",
+		key: "go4c1d"
 	}]
 ]);
 /**
@@ -12078,6 +12135,32 @@ var SkipForward = createLucideIcon("skip-forward", [["path", {
 	d: "M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
 	key: "zs4d6"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Sparkles = createLucideIcon("sparkles", [
+	["path", {
+		d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
+		key: "1s2grr"
+	}],
+	["path", {
+		d: "M20 2v4",
+		key: "1rf3ol"
+	}],
+	["path", {
+		d: "M22 4h-4",
+		key: "gwowj6"
+	}],
+	["circle", {
+		cx: "4",
+		cy: "20",
+		r: "2",
+		key: "6kqj1y"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -16323,6 +16406,7 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
 	ctx.closePath();
 }
 function buildFilterString(enhance) {
+	if (enhance.brightness === 100 && enhance.contrast === 100 && enhance.saturation === 100 && enhance.look === "natural" && enhance.temperature === 0) return "none";
 	let b = enhance.brightness;
 	let c = enhance.contrast;
 	let s = enhance.saturation;
@@ -16642,7 +16726,8 @@ function renderCompositeFrame(params) {
 	if (design.frame.flipH) ctx.scale(-1, 1);
 	if (design.frame.rotate90) ctx.rotate(design.frame.rotate90 * Math.PI / 180);
 	ctx.translate(-(vf.x + vf.w / 2), -(vf.y + vf.h / 2));
-	ctx.filter = buildFilterString(design.enhance);
+	const filterStr = buildFilterString(design.enhance);
+	if (filterStr !== "none") ctx.filter = filterStr;
 	if (hasLiveVideo && videoElement) {
 		ctx.fillStyle = "#000000";
 		ctx.fillRect(vf.x, vf.y, vf.w, vf.h);
@@ -17008,22 +17093,34 @@ async function exportClipToBlob(params) {
 	canvas.height = h;
 	const ctx = canvas.getContext("2d");
 	if (!ctx) throw new Error("Canvas 2D context unavailable.");
-	const fps = project.exportSettings.fps === "source" ? 30 : Math.min(30, Number(project.exportSettings.fps) || 30);
+	const fps = project.exportSettings.fps === "source" ? Math.max(24, Math.min(60, Math.round((project.source.fpsNum || 60) / (project.source.fpsDen || 1)) || 60)) : Math.max(24, Math.min(60, Number(project.exportSettings.fps) || 60));
 	let videoEl = null;
 	if (!project.source.isDemo && project.source.objectUrl) {
 		videoEl = document.createElement("video");
 		videoEl.src = project.source.objectUrl;
 		videoEl.muted = project.design.enhance.mute;
 		videoEl.playsInline = true;
+		videoEl.preload = "auto";
 		await new Promise((resolve, reject) => {
 			if (!videoEl) return resolve();
-			videoEl.onloadeddata = () => resolve();
-			videoEl.onerror = () => reject(/* @__PURE__ */ new Error("Could not decode source video for export."));
+			const timer = setTimeout(() => {
+				reject(/* @__PURE__ */ new Error("Video load timed out. Please try a smaller clip or MP4 file."));
+			}, 1e4);
+			videoEl.onloadeddata = () => {
+				clearTimeout(timer);
+				resolve();
+			};
+			videoEl.onerror = () => {
+				clearTimeout(timer);
+				reject(/* @__PURE__ */ new Error("Could not decode source video for export."));
+			};
 		});
-		videoEl.currentTime = clip.start;
+		videoEl.currentTime = Math.max(0, clip.start);
 		await new Promise((res) => {
 			if (!videoEl) return res();
+			const timer = setTimeout(res, 5e3);
 			const onSeek = () => {
+				clearTimeout(timer);
 				videoEl?.removeEventListener("seeked", onSeek);
 				res();
 			};
@@ -17162,7 +17259,7 @@ function dataUrlToUint8Array(dataUrl) {
 	return arr;
 }
 async function buildProjectZip(params) {
-	const { project, renderedClips, postingStartIso, postingIntervalHours } = params;
+	const { project, renderedClips, postingStartIso, postingIntervalHours, onProgress } = params;
 	const zip = new import_jszip_min.default();
 	const rootName = project.name.replace(/[^\p{L}\p{N}_-]+/gu, "_") || "ClipSplit_Project";
 	const root = zip.folder(rootName);
@@ -17221,27 +17318,70 @@ async function buildProjectZip(params) {
 		"- metadata/     CSV, JSON, Markdown, and per-clip post text files",
 		"- posting_plan  CSV and ICS calendar schedule"
 	].join("\n"));
-	return zip.generateAsync({ type: "blob" });
+	return zip.generateAsync({
+		type: "blob",
+		streamFiles: true
+	}, (metadata) => {
+		if (onProgress) onProgress(Math.round(metadata.percent));
+	});
 }
-function triggerDownloadBlob(blob, filename) {
-	if (typeof window !== "undefined" && window.ClipSplitAndroid?.saveBase64File) {
-		const reader = new FileReader();
-		reader.onloadend = () => {
-			const result = typeof reader.result === "string" ? reader.result : "";
-			const base64 = result.includes(",") ? result.split(",")[1] : "";
-			if (base64) window.ClipSplitAndroid?.saveBase64File(base64, filename, blob.type || "application/octet-stream");
-		};
-		reader.readAsDataURL(blob);
+function arrayBufferToBase64(buffer) {
+	const bytes = new Uint8Array(buffer);
+	const step = 32768;
+	let binary = "";
+	for (let i = 0; i < bytes.length; i += step) binary += String.fromCharCode(...bytes.subarray(i, i + step));
+	return btoa(binary);
+}
+async function triggerDownloadBlob(blob, filename) {
+	const bridge = typeof window !== "undefined" ? window.ClipSplitAndroid : void 0;
+	if (bridge?.beginDownload && bridge.writeDownloadChunk && bridge.finishDownload) {
+		const token = bridge.beginDownload(filename, blob.type || "application/octet-stream");
+		if (token) {
+			const CHUNK_SIZE = 262144;
+			try {
+				for (let offset = 0; offset < blob.size; offset += CHUNK_SIZE) {
+					const buf = await blob.slice(offset, offset + CHUNK_SIZE).arrayBuffer();
+					if (!bridge.writeDownloadChunk(token, arrayBufferToBase64(buf))) {
+						bridge.abortDownload?.(token);
+						throw new Error("Could not write download chunk.");
+					}
+					await new Promise((r) => setTimeout(r, 0));
+				}
+				bridge.finishDownload(token);
+				return;
+			} catch (err) {
+				bridge.abortDownload?.(token);
+				console.error("Android chunked download error:", err);
+				throw err;
+			}
+		}
+	}
+	if (bridge?.saveBase64File) {
+		await new Promise((resolve) => {
+			const reader = new FileReader();
+			reader.onloadend = () => {
+				const result = typeof reader.result === "string" ? reader.result : "";
+				const base64 = result.includes(",") ? result.split(",")[1] : "";
+				if (base64) bridge.saveBase64File?.(base64, filename, blob.type || "application/octet-stream");
+				resolve();
+			};
+			reader.onerror = () => resolve();
+			reader.readAsDataURL(blob);
+		});
 		return;
 	}
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement("a");
 	a.href = url;
 	a.download = filename;
+	a.rel = "noopener";
+	a.style.display = "none";
 	document.body.appendChild(a);
 	a.click();
-	a.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 4e3);
+	setTimeout(() => {
+		a.remove();
+		URL.revokeObjectURL(url);
+	}, 6e3);
 }
 // node_modules/zustand/esm/vanilla.mjs
 var createStoreImpl = (createState) => {
@@ -18974,25 +19114,25 @@ var EXPORT_PRESETS = [
 		name: "YouTube Shorts",
 		ratio: "9:16",
 		res: "1080p",
-		fps: "30",
-		quality: "balanced",
-		crf: 20
+		fps: "60",
+		quality: "high",
+		crf: 18
 	},
 	{
 		id: "ig_reels",
 		name: "Instagram Reels",
 		ratio: "9:16",
 		res: "1080p",
-		fps: "30",
-		quality: "balanced",
-		crf: 20
+		fps: "60",
+		quality: "high",
+		crf: 18
 	},
 	{
 		id: "tiktok",
 		name: "TikTok",
 		ratio: "9:16",
 		res: "1080p",
-		fps: "30",
+		fps: "60",
 		quality: "high",
 		crf: 18
 	},
@@ -19001,25 +19141,25 @@ var EXPORT_PRESETS = [
 		name: "Facebook Reels",
 		ratio: "9:16",
 		res: "1080p",
-		fps: "30",
+		fps: "60",
 		quality: "balanced",
-		crf: 21
+		crf: 20
 	},
 	{
 		id: "whatsapp",
 		name: "WhatsApp (Small)",
 		ratio: "9:16",
 		res: "480p",
-		fps: "24",
+		fps: "30",
 		quality: "fast",
-		crf: 26
+		crf: 25
 	},
 	{
 		id: "yt_16_9",
 		name: "YouTube 16:9",
 		ratio: "16:9",
 		res: "1080p",
-		fps: "30",
+		fps: "60",
 		quality: "high",
 		crf: 18
 	},
@@ -19028,13 +19168,13 @@ var EXPORT_PRESETS = [
 		name: "Square Post 1:1",
 		ratio: "1:1",
 		res: "1080p",
-		fps: "30",
-		quality: "balanced",
-		crf: 20
+		fps: "60",
+		quality: "high",
+		crf: 18
 	},
 	{
 		id: "max_quality",
-		name: "Max Quality",
+		name: "Max Quality (60 FPS)",
 		ratio: "9:16",
 		res: "1440p",
 		fps: "60",
@@ -19046,9 +19186,9 @@ var EXPORT_PRESETS = [
 		name: "Small File",
 		ratio: "9:16",
 		res: "720p",
-		fps: "24",
+		fps: "30",
 		quality: "fast",
-		crf: 25
+		crf: 24
 	}
 ];
 // src/core/split.ts
@@ -19746,10 +19886,10 @@ function createDemoProject(brandProfileId = "brand_personal") {
 		exportSettings: {
 			presetId: "ig_reels",
 			resolution: "1080p",
-			fps: "30",
+			fps: "60",
 			container: "webm",
-			quality: "balanced",
-			crf: 20,
+			quality: "high",
+			crf: 18,
 			audioNormalize: true,
 			nameTemplate: "{project}_part_{n}_of_{total}",
 			digits: "latin",
@@ -19948,7 +20088,7 @@ var STORAGE_KEY_PROJECTS = "clipsplit_pro_projects_v2";
 var STORAGE_KEY_BRANDS = "clipsplit_pro_brands_v2";
 var STORAGE_KEY_HISTORY = "clipsplit_pro_history_v2";
 var STORAGE_KEY_TEMPLATES = "clipsplit_pro_templates_v2";
-var STORAGE_KEY_UI = "clipsplit_pro_ui_v2";
+var STORAGE_KEY_UI = "clipsplit_pro_ui_v3";
 var MAX_UNDO = 50;
 function safeLoad(key, fallback) {
 	try {
@@ -20042,7 +20182,7 @@ var useAppStore = create()(immer((set, get) => {
 		activeView: "editor",
 		activeStep: 2,
 		uiLanguage: "en",
-		theme: initialUi.theme ?? "dark",
+		theme: initialUi.theme ?? "light",
 		selectedClipIndex: 1,
 		currentTimeSec: 1.5,
 		isPlaying: false,
@@ -20055,6 +20195,8 @@ var useAppStore = create()(immer((set, get) => {
 		toasts: [],
 		mobilePreviewExpanded: true,
 		quickDownloadClipIndex: null,
+		finishStudioOpen: false,
+		finishStudioAutoStart: false,
 		projects: initialProjects.length > 0 ? initialProjects : [demoInitial],
 		activeProjectId: initialProjects[0]?.id ?? demoInitial.id,
 		brandProfiles: initialBrands.length > 0 ? initialBrands : createDefaultBrandProfiles(),
@@ -20123,6 +20265,15 @@ var useAppStore = create()(immer((set, get) => {
 		}),
 		clearQuickDownloadClip: () => set((s) => {
 			s.quickDownloadClipIndex = null;
+		}),
+		openFinishStudio: (autoStart = true) => set((s) => {
+			s.isPlaying = false;
+			s.finishStudioOpen = true;
+			s.finishStudioAutoStart = autoStart;
+		}),
+		closeFinishStudio: () => set((s) => {
+			s.finishStudioOpen = false;
+			s.finishStudioAutoStart = false;
 		}),
 		addToast: (message, type = "info") => {
 			const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -20829,45 +20980,36 @@ function CanvasPreview() {
 		project.source.isDemo,
 		project.source.objectUrl
 	]);
+	const projectRef = import_react.useRef(project);
+	projectRef.current = project;
+	const profileRef = import_react.useRef(profile);
+	profileRef.current = profile;
+	const platformRef = import_react.useRef(platform);
+	platformRef.current = platform;
+	const clipRef = import_react.useRef(clip);
+	clipRef.current = clip;
 	import_react.useEffect(() => {
-		if (!clip) return;
-		let rafId = 0;
-		let lastTs = performance.now();
-		const draw = (ts) => {
-			const canvas = canvasRef.current;
-			if (canvas) {
-				const ctx = canvas.getContext("2d");
-				if (ctx) {
-					if (isPlaying) {
-						const dt = Math.min(.1, (ts - lastTs) / 1e3) * playbackRate;
-						lastTs = ts;
-						let nextT = timeRef.current + dt;
-						if (!project.source.isDemo && videoRef.current && !videoRef.current.paused) nextT = videoRef.current.currentTime;
-						if (nextT >= clip.end) {
-							nextT = clip.start;
-							if (videoRef.current && !project.source.isDemo) videoRef.current.currentTime = clip.start;
-						}
-						timeRef.current = nextT;
-						setCurrentTimeSec(nextT);
-					}
-					renderCompositeFrame({
-						ctx,
-						canvasW: previewW,
-						canvasH: previewH,
-						project,
-						clip,
-						profile,
-						platform,
-						globalTimeSec: timeRef.current,
-						videoElement: videoRef.current,
-						showSafeZones: project.design.safeZones
-					});
-				}
-			}
-			if (isPlaying) rafId = requestAnimationFrame(draw);
+		if (!clip || isPlaying) return;
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		const drawStatic = () => {
+			renderCompositeFrame({
+				ctx,
+				canvasW: previewW,
+				canvasH: previewH,
+				project: projectRef.current,
+				clip,
+				profile: profileRef.current,
+				platform: platformRef.current,
+				globalTimeSec: timeRef.current,
+				videoElement: videoRef.current,
+				showSafeZones: projectRef.current.design.safeZones
+			});
 		};
-		rafId = requestAnimationFrame(draw);
-		const settleTimer = setTimeout(() => requestAnimationFrame(draw), 220);
+		const rafId = requestAnimationFrame(drawStatic);
+		const settleTimer = setTimeout(() => requestAnimationFrame(drawStatic), 180);
 		return () => {
 			cancelAnimationFrame(rafId);
 			clearTimeout(settleTimer);
@@ -20875,13 +21017,65 @@ function CanvasPreview() {
 	}, [
 		clip,
 		isPlaying,
-		playbackRate,
 		previewW,
 		previewH,
 		project,
 		profile,
 		platform,
-		currentTimeSec,
+		currentTimeSec
+	]);
+	import_react.useEffect(() => {
+		if (!isPlaying || !clip) return;
+		let rafId = 0;
+		let lastTs = performance.now();
+		let lastStoreSync = 0;
+		const loop = (ts) => {
+			const canvas = canvasRef.current;
+			const curClip = clipRef.current;
+			const curProj = projectRef.current;
+			if (canvas && curClip) {
+				const ctx = canvas.getContext("2d");
+				if (ctx) {
+					const dt = Math.min(.05, Math.max(0, (ts - lastTs) / 1e3)) * playbackRate;
+					lastTs = ts;
+					let nextT = timeRef.current + dt;
+					if (!curProj.source.isDemo && videoRef.current && !videoRef.current.paused) nextT = videoRef.current.currentTime;
+					if (nextT >= curClip.end) {
+						nextT = curClip.start;
+						if (videoRef.current && !curProj.source.isDemo) videoRef.current.currentTime = curClip.start;
+					}
+					timeRef.current = nextT;
+					if (ts - lastStoreSync >= 66) {
+						lastStoreSync = ts;
+						setCurrentTimeSec(nextT);
+					}
+					renderCompositeFrame({
+						ctx,
+						canvasW: previewW,
+						canvasH: previewH,
+						project: curProj,
+						clip: curClip,
+						profile: profileRef.current,
+						platform: platformRef.current,
+						globalTimeSec: nextT,
+						videoElement: videoRef.current,
+						showSafeZones: curProj.design.safeZones
+					});
+				}
+			}
+			rafId = requestAnimationFrame(loop);
+		};
+		rafId = requestAnimationFrame(loop);
+		return () => {
+			cancelAnimationFrame(rafId);
+			setCurrentTimeSec(timeRef.current);
+		};
+	}, [
+		isPlaying,
+		clip?.id,
+		playbackRate,
+		previewW,
+		previewH,
 		setCurrentTimeSec
 	]);
 	if (!clip) return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -20910,20 +21104,20 @@ function CanvasPreview() {
 				muted: project.design.enhance.mute
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex w-full max-w-[600px] flex-wrap items-center justify-between gap-2.5",
+				className: "flex w-full max-w-[660px] flex-wrap items-center justify-between gap-2.5",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2",
+					className: "flex items-center gap-2.5",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							"aria-label": "Previous part",
 							disabled: clip.index <= 1,
 							onClick: () => setSelectedClipIndex(Math.max(1, clip.index - 1)),
-							className: "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] text-slate-700 dark:text-[#E8ECF8] disabled:opacity-40 hover:border-[#7C5CFF]",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "h-5 w-5" })
+							className: "btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl disabled:opacity-40",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "h-6 w-6" })
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "min-w-[96px] sm:min-w-[112px] text-center text-base font-bold text-slate-900 dark:text-[#E8ECF8] tabular-nums whitespace-nowrap",
+							className: "min-w-[114px] sm:min-w-[132px] text-center text-xl font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap",
 							children: partLabel
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -20931,20 +21125,20 @@ function CanvasPreview() {
 							"aria-label": "Next part",
 							disabled: clip.index >= project.clips.length,
 							onClick: () => setSelectedClipIndex(Math.min(project.clips.length, clip.index + 1)),
-							className: "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] text-slate-700 dark:text-[#E8ECF8] disabled:opacity-40 hover:border-[#7C5CFF]",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-5 w-5" })
+							className: "btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl disabled:opacity-40",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-6 w-6" })
 						})
 					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2 text-sm text-slate-500 dark:text-[#8B94B3] tabular-nums",
+					className: "flex items-center gap-2.5 text-sm font-bold text-slate-600 dark:text-sky-200 tabular-nums",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "font-medium whitespace-nowrap",
+							className: "whitespace-nowrap",
 							children: project.design.canvas.ratio
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							"aria-hidden": "true",
-							className: "hidden sm:inline",
+							className: "hidden sm:inline text-sky-400",
 							children: "·"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
@@ -20961,21 +21155,21 @@ function CanvasPreview() {
 							onClick: () => updateDesign((d) => {
 								d.safeZones = !d.safeZones;
 							}),
-							className: `inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap ${project.design.safeZones ? "border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD]" : "border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] text-slate-700 dark:text-[#E8ECF8] hover:border-[#7C5CFF]"}`,
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Shield, { className: "h-4 w-4" }), "Safe zones"]
+							className: `inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap ${project.design.safeZones ? "btn-3d-active" : "btn-3d-glass"}`,
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Shield, { className: "h-4 w-4 text-sky-600 dark:text-sky-300" }), "Safe zones"]
 						})
 					]
 				})]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "relative flex w-full items-center justify-center py-1",
+				className: "relative flex w-full items-center justify-center py-1.5",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: `relative overflow-hidden shadow-2xl border border-slate-300/70 dark:border-[#262E48] bg-[#0B0F1A] transition-all duration-300 ${aspect < .8 ? "rounded-[30px]" : "rounded-2xl"}`,
+					className: `relative overflow-hidden border-2 border-white/90 dark:border-sky-300/35 bg-[#0B0F1A] shadow-[0_24px_60px_-14px_rgba(14,165,233,0.38)] transition-all duration-300 ${aspect < .8 ? "rounded-[34px]" : "rounded-3xl"}`,
 					style: {
-						maxHeight: "43vh",
+						maxHeight: "41vh",
 						aspectRatio: `${project.design.canvas.w} / ${project.design.canvas.h}`,
-						width: aspect >= 1 ? "min(100%, 620px)" : "auto",
-						height: aspect >= 1 ? "auto" : "min(43vh, 420px)"
+						width: aspect >= 1 ? "min(100%, 660px)" : "auto",
+						height: aspect >= 1 ? "auto" : "min(41vh, 390px)"
 					},
 					children: /* @__PURE__ */ import_jsx_runtime.jsx("canvas", {
 						ref: canvasRef,
@@ -20987,39 +21181,39 @@ function CanvasPreview() {
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex w-full max-w-[660px] flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-sm",
+				className: "glass-card flex w-full max-w-[700px] flex-col sm:flex-row items-center justify-between gap-3 rounded-3xl px-4 sm:px-5 py-3.5",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2",
+						className: "flex items-center gap-2.5",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": "Step back frame",
-								onClick: () => stepFrame(-1 / 30),
-								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(SkipBack, { className: "h-5 w-5" })
+								onClick: () => stepFrame(-1 / (project.exportSettings.fps === "60" ? 60 : 30)),
+								className: "btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(SkipBack, { className: "h-6 w-6" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": isPlaying ? "Pause preview" : "Play preview",
 								onClick: () => setIsPlaying(!isPlaying),
-								className: "inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] text-white shadow-lg shadow-[#7C5CFF]/30 hover:opacity-95",
-								children: isPlaying ? /* @__PURE__ */ import_jsx_runtime.jsx(Pause, { className: "h-5 w-5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Play, { className: "h-5 w-5 ml-0.5" })
+								className: "btn-3d-primary inline-flex h-16 w-16 items-center justify-center rounded-full",
+								children: isPlaying ? /* @__PURE__ */ import_jsx_runtime.jsx(Pause, { className: "h-7 w-7" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Play, { className: "h-7 w-7 ml-0.5" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": "Step forward frame",
-								onClick: () => stepFrame(1 / 30),
-								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(SkipForward, { className: "h-5 w-5" })
+								onClick: () => stepFrame(1 / (project.exportSettings.fps === "60" ? 60 : 30)),
+								className: "btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(SkipForward, { className: "h-6 w-6" })
 							})
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex w-full sm:w-auto sm:flex-1 items-center gap-2.5 min-w-0",
+						className: "flex w-full sm:w-auto sm:flex-1 items-center gap-3 min-w-0",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "shrink-0 font-mono text-sm font-medium text-slate-700 dark:text-[#E8ECF8] tabular-nums",
+								className: "shrink-0 font-mono text-sm font-bold text-slate-900 dark:text-white tabular-nums",
 								children: formatTime(clipLocalTime, false, "latin")
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
@@ -21036,19 +21230,19 @@ function CanvasPreview() {
 								className: "min-w-0 flex-1"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "shrink-0 font-mono text-sm font-medium text-slate-500 dark:text-[#8B94B3] tabular-nums",
+								className: "shrink-0 font-mono text-sm font-bold text-slate-600 dark:text-sky-200 tabular-nums",
 								children: formatTime(clip.duration, false, "latin")
 							})
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "hidden sm:flex items-center gap-2",
+						className: "hidden sm:flex items-center gap-2.5",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 								"aria-label": "Playback speed",
 								value: playbackRate,
 								onChange: (e) => setPlaybackRate(Number(e.target.value)),
-								className: "h-10 rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#1A2138] px-2.5 font-mono text-sm font-semibold text-slate-700 dark:text-[#E8ECF8]",
+								className: "h-11 rounded-2xl border border-white/85 dark:border-sky-300/25 bg-white/75 dark:bg-slate-800/75 px-3 font-mono text-sm font-extrabold text-slate-900 dark:text-white shadow-sm",
 								children: [
 									/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 										value: .5,
@@ -21078,7 +21272,7 @@ function CanvasPreview() {
 								onClick: () => updateDesign((d) => {
 									d.enhance.mute = !d.enhance.mute;
 								}),
-								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138]",
+								className: "btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl",
 								children: project.design.enhance.mute || volume === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(VolumeX, { className: "h-5 w-5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Volume2, { className: "h-5 w-5" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
@@ -21105,37 +21299,37 @@ function ClipsList() {
 	const setSelectedClipIndex = useAppStore((s) => s.setSelectedClipIndex);
 	const toggleClipEnabled = useAppStore((s) => s.toggleClipEnabled);
 	const requestQuickDownloadClip = useAppStore((s) => s.requestQuickDownloadClip);
-	const setStep = useAppStore((s) => s.setStep);
+	const openFinishStudio = useAppStore((s) => s.openFinishStudio);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "space-y-3",
+		className: "space-y-3.5",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "flex items-center justify-between gap-2",
 			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-				className: "text-sm font-bold text-slate-900 dark:text-[#E8ECF8]",
+				className: "text-lg font-extrabold text-slate-900 dark:text-white",
 				children: [
 					"Clips (",
 					project.clips.length,
 					")"
 				]
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-center gap-2",
+				className: "flex items-center gap-2.5",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-					className: "text-xs font-medium text-slate-500 dark:text-[#8B94B3] tabular-nums",
+					className: "text-xs font-bold text-slate-600 dark:text-sky-200 tabular-nums",
 					children: [project.clips.filter((c) => c.enabled).length, " enabled"]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
-					onClick: () => setStep(6),
-					className: "inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#7C5CFF]/40 bg-[#7C5CFF]/12 px-3 py-1.5 text-xs font-semibold text-[#7C5CFF] dark:text-[#C4B5FD] hover:bg-[#7C5CFF]/20 whitespace-nowrap",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), "Download all"]
+					onClick: () => openFinishStudio(true),
+					className: "btn-3d-primary inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }), "Download all"]
 				})]
 			})]
 		}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "flex gap-2.5 overflow-x-auto pb-2 lg:flex-col lg:max-h-72 lg:overflow-y-auto lg:pr-1 smooth-scroll",
+			className: "flex gap-3 overflow-x-auto pb-2 lg:flex-col lg:max-h-80 lg:overflow-y-auto lg:pr-1 smooth-scroll",
 			children: project.clips.map((clip) => {
 				const isSelected = clip.index === selectedClipIndex;
 				const lbl = formatPartLabel(project.split.labelTemplate, clip.index, project.clips.length, "latin", project.split.startNumber);
 				return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: `group flex min-w-[248px] lg:min-w-0 items-center gap-1.5 rounded-xl border px-3.5 py-3 transition-all duration-150 ${isSelected ? "border-[#7C5CFF] bg-[#7C5CFF]/15 shadow-sm" : "border-slate-200 dark:border-[#262E48] bg-slate-50/80 dark:bg-[#0B0F1A]/60 hover:border-[#7C5CFF]/60"} ${!clip.enabled ? "opacity-50" : ""}`,
+					className: `group flex min-w-[262px] lg:min-w-0 items-center gap-2 rounded-2xl px-4 py-3.5 transition-all duration-150 ${isSelected ? "btn-3d-active" : "glass-card hover:border-sky-400/75"} ${!clip.enabled ? "opacity-50" : ""}`,
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
@@ -21143,7 +21337,7 @@ function ClipsList() {
 							className: "min-w-0 flex-1 text-left",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-[#E8ECF8]",
+									className: "flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white",
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "truncate",
@@ -21155,7 +21349,7 @@ function ClipsList() {
 									]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "mt-1 flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-[#8B94B3] tabular-nums",
+									className: "mt-1 flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-600 dark:text-sky-200/80 tabular-nums",
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
 											formatTime(clip.start),
@@ -21175,7 +21369,7 @@ function ClipsList() {
 									]
 								}),
 								clip.metadata.selectedTitle && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "mt-1 truncate text-xs text-slate-600 dark:text-[#8B94B3]",
+									className: "mt-1 truncate text-xs font-medium text-slate-700 dark:text-slate-300",
 									children: clip.metadata.selectedTitle
 								})
 							]
@@ -21185,20 +21379,801 @@ function ClipsList() {
 							"aria-label": `Download ${lbl}`,
 							title: `Download ${lbl}`,
 							onClick: () => requestQuickDownloadClip(clip.index),
-							className: "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#7C5CFF] dark:text-[#C4B5FD] hover:bg-[#7C5CFF]/15",
+							className: "btn-3d-glass inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sky-600 dark:text-sky-300",
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" })
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							"aria-label": clip.enabled ? `Disable ${lbl}` : `Enable ${lbl}`,
 							onClick: () => toggleClipEnabled(clip.index),
-							className: "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-200/70 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
+							className: "btn-3d-glass inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300",
 							children: clip.enabled ? /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "h-4 w-4" })
 						})
 					]
 				}, clip.id);
 			})
 		})]
+	});
+}
+// src/components/FinishStudio.tsx
+function FinishStudio({ open, autoStart, onClose }) {
+	const project = useActiveProject();
+	const profile = useActiveBrandProfile();
+	const platformLimits = useAppStore((s) => s.platformLimits);
+	const updateClipRenderState = useAppStore((s) => s.updateClipRenderState);
+	const addDownloadHistory = useAppStore((s) => s.addDownloadHistory);
+	const addToast = useAppStore((s) => s.addToast);
+	const [isRunning, setIsRunning] = import_react.useState(false);
+	const [cancelled, setCancelled] = import_react.useState(false);
+	const [activeClipIndex, setActiveClipIndex] = import_react.useState(null);
+	const [clipProgressMap, setClipProgressMap] = import_react.useState({});
+	const [clipErrors, setClipErrors] = import_react.useState({});
+	const [renderedMap, setRenderedMap] = import_react.useState(() => getRenderedClipsForProject(project.id));
+	const [buildingZip, setBuildingZip] = import_react.useState(false);
+	const [zipPct, setZipPct] = import_react.useState(0);
+	const [zipInfo, setZipInfo] = import_react.useState(null);
+	const [elapsedSec, setElapsedSec] = import_react.useState(0);
+	const [previewClip, setPreviewClip] = import_react.useState(null);
+	const [copiedId, setCopiedId] = import_react.useState(null);
+	const abortRef = import_react.useRef(null);
+	const autoStartedRef = import_react.useRef(false);
+	const startClockRef = import_react.useRef(0);
+	const enabledClips = import_react.useMemo(() => project.clips.filter((c) => c.enabled), [project.clips]);
+	const platform = platformLimits[project.metadata.activePlatform];
+	const es = project.exportSettings;
+	const effectiveFps = es.fps === "source" ? "60" : es.fps;
+	const getClipFileName = import_react.useCallback((clipIndex, ext) => formatFileName(es.nameTemplate, project.name, clipIndex, enabledClips.length, ext, "latin"), [
+		es.nameTemplate,
+		project.name,
+		enabledClips.length
+	]);
+	import_react.useEffect(() => {
+		if (!open) {
+			autoStartedRef.current = false;
+			return;
+		}
+		const cached = getRenderedClipsForProject(project.id);
+		setRenderedMap(cached);
+		setZipInfo(null);
+		setCancelled(false);
+		setClipErrors({});
+		const initialPct = {};
+		cached.forEach((_, idx) => {
+			initialPct[idx] = 100;
+		});
+		setClipProgressMap(initialPct);
+	}, [open, project.id]);
+	import_react.useEffect(() => {
+		if (!isRunning) return;
+		startClockRef.current = Date.now();
+		setElapsedSec(0);
+		const id = setInterval(() => {
+			setElapsedSec(Math.max(0, (Date.now() - startClockRef.current) / 1e3));
+		}, 250);
+		return () => clearInterval(id);
+	}, [isRunning]);
+	import_react.useEffect(() => {
+		return () => {
+			if (previewClip?.url) URL.revokeObjectURL(previewClip.url);
+		};
+	}, [previewClip?.url]);
+	const buildAndCacheZip = import_react.useCallback(async (mapToZip, autoDownload = false) => {
+		if (mapToZip.size === 0) return;
+		setBuildingZip(true);
+		setZipPct(0);
+		try {
+			const postingStartIso = new Date(Date.now() + 72e5).toISOString();
+			const zipBlob = await buildProjectZip({
+				project,
+				renderedClips: mapToZip,
+				postingStartIso,
+				postingIntervalHours: 24,
+				onProgress: (pct) => setZipPct(pct)
+			});
+			const zipName = `${project.name.replace(/[^\p{L}\p{N}_-]+/gu, "_")}_ClipSplit.zip`;
+			setZipInfo({
+				blob: zipBlob,
+				name: zipName,
+				size: zipBlob.size,
+				count: mapToZip.size
+			});
+			addDownloadHistory({
+				id: `dl_studio_${Date.now()}`,
+				projectId: project.id,
+				projectName: project.name,
+				timestamp: Date.now(),
+				clipCount: mapToZip.size,
+				totalSizeBytes: zipBlob.size,
+				format: `ZIP (${effectiveFps} FPS · video + captions + metadata)`,
+				resolution: es.resolution
+			});
+			if (autoDownload) {
+				await triggerDownloadBlob(zipBlob, zipName);
+				addToast(`Downloaded ZIP with ${mapToZip.size} clips`, "success");
+			}
+		} catch (err) {
+			addToast(err instanceof Error ? err.message : "Could not build ZIP file.", "error");
+		} finally {
+			setBuildingZip(false);
+			setZipPct(0);
+		}
+	}, [
+		addDownloadHistory,
+		addToast,
+		effectiveFps,
+		es.resolution,
+		project
+	]);
+	const runBatch = import_react.useCallback(async (options) => {
+		if (isRunning || enabledClips.length === 0) return;
+		const forceAll = Boolean(options?.forceAll);
+		const onlyClipIndex = options?.onlyClipIndex;
+		setIsRunning(true);
+		setCancelled(false);
+		setZipInfo(null);
+		const controller = new AbortController();
+		abortRef.current = controller;
+		try {
+			window.ClipSplitAndroid?.setKeepScreenOn?.(true);
+		} catch {}
+		const workingMap = forceAll ? /* @__PURE__ */ new Map() : new Map(getRenderedClipsForProject(project.id));
+		if (forceAll) {
+			clearRenderedClipsForProject(project.id);
+			setRenderedMap(/* @__PURE__ */ new Map());
+			setClipProgressMap({});
+			setClipErrors({});
+		} else if (onlyClipIndex != null) setClipErrors((prev) => {
+			const copy = { ...prev };
+			delete copy[onlyClipIndex];
+			return copy;
+		});
+		const targets = onlyClipIndex != null ? enabledClips.filter((c) => c.index === onlyClipIndex) : enabledClips;
+		try {
+			for (const clip of targets) {
+				if (controller.signal.aborted) break;
+				if (!forceAll && onlyClipIndex == null && workingMap.has(clip.index)) {
+					setClipProgressMap((prev) => ({
+						...prev,
+						[clip.index]: 100
+					}));
+					continue;
+				}
+				setActiveClipIndex(clip.index);
+				setClipProgressMap((prev) => ({
+					...prev,
+					[clip.index]: 1
+				}));
+				updateClipRenderState(clip.index, {
+					status: "rendering",
+					progress: 1,
+					error: void 0
+				});
+				try {
+					const result = await exportClipToBlob({
+						project,
+						clip,
+						profile,
+						platform,
+						signal: controller.signal,
+						onProgress: (pct) => {
+							setClipProgressMap((prev) => ({
+								...prev,
+								[clip.index]: pct
+							}));
+							updateClipRenderState(clip.index, { progress: pct });
+						}
+					});
+					workingMap.set(clip.index, result);
+					setRenderedClip(project.id, clip.index, result);
+					setRenderedMap(new Map(workingMap));
+					setClipProgressMap((prev) => ({
+						...prev,
+						[clip.index]: 100
+					}));
+					setClipErrors((prev) => {
+						const copy = { ...prev };
+						delete copy[clip.index];
+						return copy;
+					});
+					updateClipRenderState(clip.index, {
+						status: "done",
+						progress: 100,
+						outputSizeBytes: result.blob.size,
+						thumbnailDataUrl: result.thumbnailDataUrl
+					});
+					await new Promise((r) => setTimeout(r, 120));
+				} catch (err) {
+					if (controller.signal.aborted) {
+						updateClipRenderState(clip.index, {
+							status: "pending",
+							progress: 0
+						});
+						setCancelled(true);
+						break;
+					}
+					const msg = err instanceof Error ? err.message : "Failed to create clip.";
+					setClipErrors((prev) => ({
+						...prev,
+						[clip.index]: msg
+					}));
+					updateClipRenderState(clip.index, {
+						status: "error",
+						error: msg
+					});
+				}
+			}
+			setRenderedClipsForProject(project.id, workingMap);
+			setRenderedMap(new Map(workingMap));
+			if (!controller.signal.aborted && workingMap.size > 0) {
+				try {
+					window.ClipSplitAndroid?.vibrateTick?.();
+				} catch {}
+				await buildAndCacheZip(workingMap, false);
+				if (onlyClipIndex != null) addToast(`Part ${onlyClipIndex} is ready to download`, "success");
+				else addToast(`All ${workingMap.size} clips created at ${effectiveFps} FPS!`, "success");
+			}
+		} finally {
+			try {
+				window.ClipSplitAndroid?.setKeepScreenOn?.(false);
+			} catch {}
+			setIsRunning(false);
+			setActiveClipIndex(null);
+			abortRef.current = null;
+		}
+	}, [
+		addToast,
+		buildAndCacheZip,
+		effectiveFps,
+		enabledClips,
+		isRunning,
+		platform,
+		profile,
+		project,
+		updateClipRenderState
+	]);
+	import_react.useEffect(() => {
+		if (!open || !autoStart || autoStartedRef.current) return;
+		autoStartedRef.current = true;
+		const cached = getRenderedClipsForProject(project.id);
+		if (enabledClips.some((c) => !cached.has(c.index))) runBatch({ forceAll: false });
+		else if (cached.size > 0 && !zipInfo) buildAndCacheZip(cached, false);
+	}, [
+		open,
+		autoStart,
+		enabledClips,
+		project.id,
+		runBatch,
+		buildAndCacheZip,
+		zipInfo
+	]);
+	if (!open) return null;
+	const readyCount = enabledClips.filter((c) => renderedMap.has(c.index)).length;
+	const totalCount = Math.max(1, enabledClips.length);
+	const overallPct = enabledClips.length === 0 ? 0 : Math.min(100, Math.round(enabledClips.reduce((acc, c) => {
+		if (renderedMap.has(c.index)) return acc + 100;
+		return acc + (clipProgressMap[c.index] || 0);
+	}, 0) / totalCount));
+	const totalBytes = enabledClips.reduce((sum, c) => sum + (renderedMap.get(c.index)?.blob.size || 0), 0);
+	const totalDurationSec = enabledClips.reduce((sum, c) => sum + c.duration, 0);
+	const allComplete = !isRunning && enabledClips.length > 0 && readyCount === enabledClips.length;
+	const estRemainingSec = isRunning && overallPct > 5 ? Math.max(0, Math.round(elapsedSec / overallPct * (100 - overallPct))) : null;
+	const ringRadius = 82;
+	const ringCircumference = 2 * Math.PI * ringRadius;
+	const ringOffset = ringCircumference * (1 - overallPct / 100);
+	const handleClose = () => {
+		if (isRunning) abortRef.current?.abort();
+		setPreviewClip(null);
+		onClose();
+	};
+	const handleDownloadAllSeparately = async () => {
+		const ready = enabledClips.filter((c) => renderedMap.has(c.index));
+		if (ready.length === 0) return;
+		addToast(`Saving ${ready.length} clips safely one by one...`, "info");
+		for (let i = 0; i < ready.length; i++) {
+			const clip = ready[i];
+			const entry = renderedMap.get(clip.index);
+			if (!entry) continue;
+			try {
+				await triggerDownloadBlob(entry.blob, getClipFileName(clip.index, entry.ext));
+			} catch (err) {
+				addToast(err instanceof Error ? err.message : `Failed saving Part ${clip.index}`, "error");
+			}
+			if (i < ready.length - 1) await new Promise((r) => setTimeout(r, 600));
+		}
+	};
+	const handleCopyText = async (text, key, label) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			setCopiedId(key);
+			addToast(`Copied ${label}`, "success");
+			setTimeout(() => setCopiedId((prev) => prev === key ? null : prev), 2e3);
+		} catch {
+			addToast("Could not copy to clipboard.", "error");
+		}
+	};
+	const handleCopyAllMetadata = async () => {
+		const allText = enabledClips.map((clip) => buildPostReadyText(clip, enabledClips.length, project.metadata)).join("\n\n────────────────────────\n\n");
+		await handleCopyText(allText, "all_meta", "all titles & hashtags");
+	};
+	const openPreview = (clip, entry) => {
+		if (previewClip?.url) URL.revokeObjectURL(previewClip.url);
+		const url = URL.createObjectURL(entry.blob);
+		setPreviewClip({
+			clip,
+			url,
+			ext: entry.ext,
+			size: entry.blob.size
+		});
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		"data-testid": "finish-studio",
+		className: "fixed inset-0 z-50 flex flex-col glow-aurora-bg text-[#0F172A] dark:text-[#F1F5F9] overflow-hidden",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
+				className: "glass-header flex h-[76px] shrink-0 items-center justify-between gap-3 px-4 sm:px-6",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: handleClose,
+						className: "btn-3d-glass inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-4 py-2 text-sm sm:text-base font-extrabold whitespace-nowrap",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, { className: "h-5 w-5" }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "hidden sm:inline",
+								children: "Back to Editor"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "sm:hidden",
+								children: "Back"
+							})
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0 text-center",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "truncate text-base sm:text-lg font-extrabold text-slate-900 dark:text-white",
+							children: project.name
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "text-xs font-bold text-slate-600 dark:text-sky-200/85 tabular-nums",
+							children: [
+								project.design.canvas.ratio,
+								" · ",
+								es.resolution,
+								" · ",
+								effectiveFps,
+								" FPS · ",
+								enabledClips.length,
+								" parts"
+							]
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: `inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl px-4 text-sm font-extrabold tabular-nums ${allComplete ? "btn-3d-emerald" : "btn-3d-active"}`,
+						children: [
+							isRunning && /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }),
+							allComplete && /* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "h-4 w-4" }),
+							overallPct,
+							"%"
+						]
+					})
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "flex-1 overflow-y-auto smooth-scroll px-4 sm:px-6 lg:px-8 py-6 sm:py-8",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "mx-auto max-w-6xl space-y-8",
+					children: [isRunning ? /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+						className: "glass-card rounded-[32px] p-8 sm:p-14 text-center",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "mx-auto relative flex h-60 w-60 items-center justify-center",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+									className: "h-60 w-60 -rotate-90 drop-shadow-[0_0_18px_rgba(56,189,248,0.45)]",
+									viewBox: "0 0 196 196",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+											cx: "98",
+											cy: "98",
+											r: ringRadius,
+											fill: "none",
+											stroke: "currentColor",
+											strokeWidth: "15",
+											className: "text-sky-200/65 dark:text-slate-800"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+											cx: "98",
+											cy: "98",
+											r: ringRadius,
+											fill: "none",
+											stroke: "url(#finishRingGrad)",
+											strokeWidth: "15",
+											strokeLinecap: "round",
+											strokeDasharray: ringCircumference,
+											strokeDashoffset: ringOffset,
+											className: "transition-all duration-200 ease-out"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("defs", { children: /* @__PURE__ */ import_jsx_runtime.jsxs("linearGradient", {
+											id: "finishRingGrad",
+											x1: "0%",
+											y1: "0%",
+											x2: "100%",
+											y2: "0%",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
+													offset: "0%",
+													stopColor: "#22D3EE"
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
+													offset: "50%",
+													stopColor: "#3B82F6"
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
+													offset: "100%",
+													stopColor: "#6366F1"
+												})
+											]
+										}) })
+									]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "absolute inset-0 flex flex-col items-center justify-center",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										"data-testid": "overall-progress-pct",
+										className: "text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums glow-brand-text",
+										children: [overallPct, "%"]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "mt-1 text-sm font-semibold text-slate-500 dark:text-[#8B94B3]",
+										children: "of 100%"
+									})]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+								className: "mt-6 text-2xl sm:text-4xl font-extrabold tracking-tight",
+								children: activeClipIndex != null ? `Creating Part ${activeClipIndex} of ${enabledClips.length}...` : "Preparing your clips..."
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+								className: "mt-2.5 text-sm sm:text-base text-slate-500 dark:text-[#8B94B3]",
+								children: [
+									"Rendering smooth ",
+									effectiveFps,
+									" FPS clips with your frame, branding, and captions. Keep this screen open."
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "mx-auto mt-7 max-w-2xl",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "h-4 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E2640]",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-500 shadow-[0_0_16px_rgba(56,189,248,0.6)] transition-all duration-200 ease-out",
+										style: { width: `${Math.max(2, overallPct)}%` }
+									})
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-bold text-slate-600 dark:text-sky-200 tabular-nums",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
+											"Ready: ",
+											readyCount,
+											"/",
+											enabledClips.length
+										] }),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Elapsed: ", formatTime(elapsedSec)] }),
+										estRemainingSec != null && /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Est. left: ", formatTime(estRemainingSec)] }),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [effectiveFps, " FPS"] })
+									]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "mt-8 flex justify-center",
+								children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => abortRef.current?.abort(),
+									className: "btn-3d-danger inline-flex min-h-[58px] items-center gap-2.5 rounded-2xl px-9 py-3.5 text-base font-extrabold",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleStop, { className: "h-5 w-5" }), "Cancel"]
+								})
+							})
+						]
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+						className: "glass-card rounded-[32px] p-6 sm:p-9",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "space-y-2.5",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: `inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide border ${allComplete ? "bg-emerald-400/20 text-emerald-800 dark:text-emerald-200 border-emerald-400/50" : "bg-sky-400/20 text-sky-800 dark:text-sky-200 border-sky-400/50"}`,
+										children: [allComplete ? /* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-4 w-4" }), allComplete ? "100% Complete — Ready to Download" : cancelled ? `Paused at ${overallPct}%` : `${overallPct}% Ready`]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+										className: "text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white",
+										children: allComplete ? `All ${readyCount} clips are ready!` : readyCount > 0 ? `${readyCount} of ${enabledClips.length} clips ready` : `Create all ${enabledClips.length} clips at ${effectiveFps} FPS`
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+										className: "text-sm sm:text-base font-semibold text-slate-600 dark:text-sky-200/85 tabular-nums",
+										children: [
+											formatTime(totalDurationSec),
+											" total duration · ",
+											es.resolution,
+											" · ",
+											effectiveFps,
+											" FPS",
+											totalBytes > 0 ? ` · ${formatFileSize(totalBytes)} total size` : ""
+										]
+									})
+								]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex flex-col sm:flex-row flex-wrap gap-3.5 shrink-0",
+								children: [
+									readyCount < enabledClips.length && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void runBatch({ forceAll: false }),
+										className: "btn-3d-primary inline-flex min-h-[62px] items-center justify-center gap-2.5 rounded-2xl px-8 py-4 text-[17px] font-extrabold",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Play, { className: "h-5 w-5" }), readyCount > 0 ? `Finish remaining (${enabledClips.length - readyCount})` : `Create all ${enabledClips.length} clips`]
+									}),
+									readyCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										disabled: buildingZip,
+										onClick: () => {
+											if (zipInfo) triggerDownloadBlob(zipInfo.blob, zipInfo.name).then(() => {
+												addToast(`Downloaded ${zipInfo.name}`, "success");
+											}).catch(() => {
+												addToast("Could not save ZIP file. Try saving clips separately.", "error");
+											});
+											else buildAndCacheZip(renderedMap, true);
+										},
+										className: "btn-3d-emerald inline-flex min-h-[62px] items-center justify-center gap-2 rounded-2xl px-4 sm:px-8 py-4 text-[15px] sm:text-[17px] font-extrabold disabled:opacity-65 whitespace-nowrap",
+										children: [buildingZip ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-5 w-5 shrink-0 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(FolderArchive, { className: "h-5 w-5 shrink-0" }), buildingZip ? `Preparing ZIP ${zipPct}%...` : `Download All (ZIP${zipInfo ? ` · ${formatFileSize(zipInfo.size)}` : ""})`]
+									}),
+									readyCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void handleDownloadAllSeparately(),
+										className: "btn-3d-glass inline-flex min-h-[62px] items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-[16px] font-extrabold",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-5 w-5 text-sky-600 dark:text-sky-300" }),
+											"Save Separately (",
+											readyCount,
+											")"
+										]
+									})
+								]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "mt-6 flex flex-wrap items-center gap-3 border-t border-white/70 dark:border-sky-300/15 pt-5",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => void handleCopyAllMetadata(),
+									className: "btn-3d-glass inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-extrabold",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-4 w-4 text-sky-600 dark:text-sky-300" }), copiedId === "all_meta" ? "Copied all!" : "Copy all titles & hashtags"]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										const plan = buildPostingPlan(enabledClips, project.metadata, new Date(Date.now() + 72e5).toISOString(), 24);
+										triggerDownloadBlob(new Blob([serializePostingPlanCsv(plan)], { type: "text/csv" }), "posting_plan.csv");
+										addToast("Downloaded posting_plan.csv", "success");
+									},
+									className: "btn-3d-glass inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-extrabold",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Calendar, { className: "h-4 w-4 text-sky-600 dark:text-sky-300" }), "Posting Plan CSV"]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										const plan = buildPostingPlan(enabledClips, project.metadata, new Date(Date.now() + 72e5).toISOString(), 24);
+										triggerDownloadBlob(new Blob([serializePostingPlanIcs(plan, project.name)], { type: "text/calendar" }), "posting_plan.ics");
+										addToast("Downloaded posting_plan.ics", "success");
+									},
+									className: "btn-3d-glass inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-extrabold",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Calendar, { className: "h-4 w-4 text-indigo-600 dark:text-indigo-300" }), "Calendar ICS"]
+								}),
+								readyCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => void runBatch({ forceAll: true }),
+									className: "btn-3d-glass inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-extrabold sm:ml-auto",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, { className: "h-4 w-4" }), "Recreate all"]
+								})
+							]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+						className: "space-y-4",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+								className: "text-lg font-extrabold",
+								children: [
+									"Your clips (",
+									enabledClips.length,
+									")"
+								]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "text-sm font-semibold text-slate-500 dark:text-[#8B94B3] tabular-nums",
+								children: [
+									readyCount,
+									"/",
+									enabledClips.length,
+									" ready"
+								]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4",
+							children: enabledClips.map((clip) => {
+								const entry = renderedMap.get(clip.index);
+								const pct = entry ? 100 : clipProgressMap[clip.index] || 0;
+								const isActive = isRunning && activeClipIndex === clip.index;
+								const err = clipErrors[clip.index];
+								const label = formatPartLabel(project.split.labelTemplate, clip.index, project.clips.length, "latin", project.split.startNumber);
+								const postText = buildPostReadyText(clip, enabledClips.length, project.metadata);
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("article", {
+									className: `glass-card flex flex-col overflow-hidden rounded-3xl transition-all ${entry ? "border-emerald-400/60" : isActive ? "border-sky-400 ring-2 ring-sky-400/40" : err ? "border-red-400/60" : ""}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "relative flex aspect-video w-full items-center justify-center bg-[#0B0F1A] overflow-hidden",
+										children: [
+											entry?.thumbnailDataUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+												src: entry.thumbnailDataUrl,
+												alt: label,
+												className: "h-full w-full object-contain"
+											}) : /* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-10 w-10 text-slate-600" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "absolute top-2.5 left-2.5 rounded-xl bg-black/75 px-2.5 py-1 text-xs font-extrabold text-white backdrop-blur-sm",
+												children: label
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "absolute top-2.5 right-2.5 rounded-xl bg-black/75 px-2.5 py-1 text-[11px] font-extrabold text-white tabular-nums backdrop-blur-sm",
+												children: entry ? `${entry.ext.toUpperCase()} · ${effectiveFps} FPS` : isActive ? `${pct}%` : `${formatTime(clip.duration)}`
+											}),
+											entry && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												"aria-label": `Preview ${label}`,
+												onClick: () => openPreview(clip, entry),
+												className: "absolute inset-0 flex items-center justify-center bg-black/25 opacity-95 hover:bg-black/40 transition-colors",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "btn-3d-glass flex h-13 w-13 items-center justify-center rounded-full",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx(Play, { className: "h-5 w-5 ml-0.5 text-sky-700" })
+												})
+											}),
+											isActive && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "absolute inset-x-0 bottom-0 h-2 bg-white/20",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: "h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-150",
+													style: { width: `${Math.max(4, pct)}%` }
+												})
+											})
+										]
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex flex-1 flex-col p-4 sm:p-5 gap-3.5",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "min-w-0",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "flex items-center justify-between gap-2 text-xs font-mono font-bold text-slate-600 dark:text-sky-200 tabular-nums",
+													children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
+														formatTime(clip.start),
+														"–",
+														formatTime(clip.end)
+													] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: entry ? formatFileSize(entry.blob.size) : isActive ? `Creating ${pct}%` : err ? "Failed" : "Waiting" })]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+													className: "mt-1.5 line-clamp-2 text-[15px] font-extrabold text-slate-900 dark:text-white",
+													children: clip.metadata.selectedTitle || `${project.name} — ${label}`
+												}),
+												err && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-red-500",
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "h-3.5 w-3.5 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: err })]
+												})
+											]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "mt-auto flex items-center gap-3",
+											children: entry ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												"aria-label": `Download ${label}`,
+												onClick: () => {
+													triggerDownloadBlob(entry.blob, getClipFileName(clip.index, entry.ext)).then(() => addToast(`Downloaded ${label}`, "success")).catch(() => addToast(`Could not save ${label}`, "error"));
+												},
+												className: "btn-3d-emerald inline-flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-extrabold",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-5 w-5" }), "Download"]
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												title: `Copy title & hashtags for ${label}`,
+												"aria-label": `Copy text for ${label}`,
+												onClick: () => void handleCopyText(postText, `clip_${clip.index}`, `${label} text`),
+												className: "btn-3d-glass inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-2xl",
+												children: copiedId === `clip_${clip.index}` ? /* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "h-5 w-5 text-emerald-500" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-5 w-5 text-sky-700 dark:text-sky-300" })
+											})] }) : err ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												disabled: isRunning,
+												onClick: () => void runBatch({ onlyClipIndex: clip.index }),
+												className: "inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl border border-amber-500/45 bg-amber-500/15 px-4 text-[15px] font-bold text-amber-700 dark:text-amber-300 disabled:opacity-40",
+												children: [
+													/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: "h-5 w-5" }),
+													"Retry ",
+													label
+												]
+											}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 dark:bg-[#1A2138] text-sm font-semibold text-slate-500 dark:text-[#8B94B3]",
+												children: isActive ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+													/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-5 w-5 animate-spin text-[#7C5CFF]" }),
+													"Creating ",
+													pct,
+													"%"
+												] }) : "Waiting in queue"
+											})
+										})]
+									})]
+								}, clip.id);
+							})
+						})]
+					})]
+				})
+			}),
+			previewClip && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4",
+				onClick: () => setPreviewClip(null),
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "w-full max-w-2xl overflow-hidden rounded-2xl border border-[#262E48] bg-[#121829] shadow-2xl",
+					onClick: (e) => e.stopPropagation(),
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between border-b border-[#262E48] px-4 py-3",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "text-sm font-bold text-white",
+								children: [
+									"Part ",
+									previewClip.clip.index,
+									" Preview"
+								]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "text-xs text-[#8B94B3] tabular-nums",
+								children: [
+									previewClip.ext.toUpperCase(),
+									" · ",
+									effectiveFps,
+									" FPS · ",
+									formatFileSize(previewClip.size)
+								]
+							})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								"aria-label": "Close preview",
+								onClick: () => setPreviewClip(null),
+								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl hover:bg-white/10 text-white",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "flex max-h-[65vh] items-center justify-center bg-black",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx("video", {
+								src: previewClip.url,
+								controls: true,
+								autoPlay: true,
+								playsInline: true,
+								className: "max-h-[65vh] w-full object-contain"
+							})
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-end gap-2.5 border-t border-[#262E48] p-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setPreviewClip(null),
+								className: "min-h-[44px] rounded-xl border border-[#262E48] px-4 text-sm font-semibold text-[#E8ECF8]",
+								children: "Close"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => {
+									const entry = renderedMap.get(previewClip.clip.index);
+									if (entry) {
+										triggerDownloadBlob(entry.blob, getClipFileName(previewClip.clip.index, entry.ext));
+										addToast(`Downloaded Part ${previewClip.clip.index}`, "success");
+									}
+								},
+								className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-500",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }),
+									"Download Part ",
+									previewClip.clip.index
+								]
+							})]
+						})
+					]
+				})
+			})
+		]
 	});
 }
 // src/components/SecondaryViews.tsx
@@ -22171,18 +23146,18 @@ function Step2Split() {
 		className: "space-y-5",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-				className: "text-lg font-bold text-slate-900 dark:text-[#E8ECF8]",
+				className: "text-xl font-extrabold text-slate-900 dark:text-white",
 				children: "Split Planner"
 			}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-				className: "mt-1 text-sm text-slate-500 dark:text-[#8B94B3]",
+				className: "mt-1 text-sm font-medium text-slate-600 dark:text-sky-200/80",
 				children: "Strict sequential cuts only — Part 2 always starts where Part 1 ended."
 			})] }),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 dark:bg-[#0B0F1A] p-1.5",
+				className: "grid grid-cols-2 gap-2.5",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: () => updateSplit({ mode: "equal" }),
-					className: `min-h-[44px] rounded-lg py-2 text-sm font-semibold ${sp.mode === "equal" ? "bg-white dark:bg-[#1A2138] text-slate-900 dark:text-[#E8ECF8] shadow-sm" : "text-slate-600 dark:text-[#8B94B3]"}`,
+					className: `min-h-[50px] rounded-2xl py-2.5 text-sm font-extrabold ${sp.mode === "equal" ? "btn-3d-primary" : "btn-3d-glass"}`,
 					children: "Equal parts"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
@@ -22190,36 +23165,39 @@ function Step2Split() {
 						mode: "custom",
 						customDurations: sp.customDurations.length > 0 ? sp.customDurations : project.clips.map((c) => Math.max(1, Math.round(c.duration)))
 					}),
-					className: `min-h-[44px] rounded-lg py-2 text-sm font-semibold ${sp.mode === "custom" ? "bg-white dark:bg-[#1A2138] text-slate-900 dark:text-[#E8ECF8] shadow-sm" : "text-slate-600 dark:text-[#8B94B3]"}`,
+					className: `min-h-[50px] rounded-2xl py-2.5 text-sm font-extrabold ${sp.mode === "custom" ? "btn-3d-primary" : "btn-3d-glass"}`,
 					children: "Custom durations"
 				})]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] px-4 py-3 text-sm text-slate-700 dark:text-[#E8ECF8] tabular-nums",
+				className: "glass-card rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-white tabular-nums",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "font-bold",
+						className: "font-extrabold text-sky-700 dark:text-sky-300",
 						children: [plan.segments.length, " parts"]
 					}),
 					" ",
 					"×",
 					" ",
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: sp.mode === "equal" ? `${sp.secondsPerPart}s` : "custom" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "font-bold",
+						children: sp.mode === "equal" ? `${sp.secondsPerPart}s` : "custom"
+					}),
 					" ",
 					"= ",
 					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "font-mono font-semibold",
+						className: "font-mono font-extrabold",
 						children: formatTime(plan.validation.usedSec, false, "latin")
 					}),
 					" of",
 					" ",
 					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "font-mono font-semibold",
+						className: "font-mono font-extrabold",
 						children: formatTime(project.source.durationSec, false, "latin")
 					}),
 					" ",
 					/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "text-slate-500 dark:text-[#8B94B3]",
+						className: "text-slate-600 dark:text-sky-200/80",
 						children: [
 							"(",
 							formatTime(plan.validation.remainingSec, false, "latin"),
@@ -22229,11 +23207,11 @@ function Step2Split() {
 				]
 			}),
 			plan.validation.blockingError && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-sm text-red-700 dark:text-red-300",
+				className: "flex items-start gap-2.5 rounded-2xl border border-red-400/50 bg-red-500/12 p-3.5 text-sm font-semibold text-red-700 dark:text-red-300",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "h-5 w-5 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: plan.validation.blockingError })]
 			}),
 			plan.validation.overflowWarning && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-800 dark:text-amber-300",
+				className: "space-y-2.5 rounded-2xl border border-amber-400/50 bg-amber-500/12 p-3.5 text-sm font-semibold text-amber-800 dark:text-amber-300",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-start gap-2",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "h-5 w-5 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: plan.validation.overflowWarning })]
@@ -22242,7 +23220,7 @@ function Step2Split() {
 					children: plan.validation.fixes.map((fix) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: () => updateSplit(fix.patch),
-						className: "min-h-[40px] rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold hover:bg-amber-500/25",
+						className: "btn-3d-glass min-h-[42px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold",
 						children: fix.label
 					}, fix.id))
 				})]
@@ -22251,16 +23229,16 @@ function Step2Split() {
 				className: "space-y-4",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-						className: "mb-1.5 block text-sm font-semibold text-slate-800 dark:text-[#E8ECF8]",
+						className: "mb-2 block text-sm font-extrabold text-slate-900 dark:text-white",
 						children: "Number of parts (1–500)"
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2.5",
+						className: "flex items-center gap-3",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": "Decrease parts",
 								onClick: () => updateSplit({ partsCount: Math.max(1, sp.partsCount - 1) }),
-								className: "inline-flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] hover:border-[#7C5CFF]",
+								className: "btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl",
 								children: /* @__PURE__ */ import_jsx_runtime.jsx(Minus, { className: "h-5 w-5" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
@@ -22269,20 +23247,20 @@ function Step2Split() {
 								max: 500,
 								value: sp.partsCount,
 								onChange: (e) => updateSplit({ partsCount: Math.max(1, Math.min(500, Number(e.target.value) || 1)) }),
-								className: "h-12 flex-1 rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#0B0F1A] px-3 text-center font-mono text-base font-bold tabular-nums"
+								className: "h-13 flex-1 rounded-2xl border-2 border-white/85 dark:border-sky-300/25 bg-white/75 dark:bg-slate-900/55 px-3 text-center font-mono text-lg font-extrabold text-slate-900 dark:text-white tabular-nums shadow-inner"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": "Increase parts",
 								onClick: () => updateSplit({ partsCount: Math.min(500, sp.partsCount + 1) }),
-								className: "inline-flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] hover:border-[#7C5CFF]",
+								className: "btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl",
 								children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "h-5 w-5" })
 							})
 						]
 					})] }),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-							className: "mb-1.5 block text-sm font-semibold text-slate-800 dark:text-[#E8ECF8]",
+							className: "mb-2 block text-sm font-extrabold text-slate-900 dark:text-white",
 							children: "Seconds per part"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("input", {
@@ -22291,19 +23269,19 @@ function Step2Split() {
 							step: 1,
 							value: sp.secondsPerPart,
 							onChange: (e) => updateSplit({ secondsPerPart: Math.max(1, Number(e.target.value) || 1) }),
-							className: "h-12 w-full rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#0B0F1A] px-4 font-mono text-base font-bold tabular-nums"
+							className: "h-13 w-full rounded-2xl border-2 border-white/85 dark:border-sky-300/25 bg-white/75 dark:bg-slate-900/55 px-4 font-mono text-lg font-extrabold text-slate-900 dark:text-white tabular-nums shadow-inner"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "mt-2.5 flex flex-wrap gap-2",
+							className: "mt-3 flex flex-wrap gap-2.5",
 							children: QUICK_SECONDS.map((sec) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								onClick: () => updateSplit({ secondsPerPart: sec }),
-								className: `min-h-[42px] rounded-xl px-3.5 py-2 font-mono text-sm font-semibold border ${sp.secondsPerPart === sec ? "border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD]" : "border-slate-200 dark:border-[#262E48] text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF]"}`,
+								className: `min-h-[44px] rounded-2xl px-4 py-2 font-mono text-sm font-extrabold ${sp.secondsPerPart === sec ? "btn-3d-active" : "btn-3d-glass"}`,
 								children: [sec, "s"]
 							}, sec))
 						}),
 						overPlatformLimit && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-							className: "mt-2 text-xs text-amber-600 dark:text-amber-400",
+							className: "mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300",
 							children: [
 								"Exceeds ",
 								activePlatform.name,
@@ -22314,16 +23292,16 @@ function Step2Split() {
 						})
 					] }),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+						className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: handleCoverWhole,
-							className: "min-h-[46px] rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#1A2138] px-3.5 py-2.5 text-sm font-semibold text-slate-800 dark:text-[#E8ECF8] hover:border-[#7C5CFF]",
+							className: "btn-3d-glass min-h-[50px] rounded-2xl px-4 py-2.5 text-sm font-extrabold",
 							children: "Cover whole video"
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: handleDivideEvenly,
-							className: "min-h-[46px] rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#1A2138] px-3.5 py-2.5 text-sm font-semibold text-slate-800 dark:text-[#E8ECF8] hover:border-[#7C5CFF]",
+							className: "btn-3d-glass min-h-[50px] rounded-2xl px-4 py-2.5 text-sm font-extrabold",
 							children: [
 								"Divide into ",
 								sp.partsCount,
@@ -24430,6 +25408,7 @@ function Step6Export() {
 	const addDownloadHistory = useAppStore((s) => s.addDownloadHistory);
 	const setCanvasRatio = useAppStore((s) => s.setCanvasRatio);
 	const setStep = useAppStore((s) => s.setStep);
+	const openFinishStudio = useAppStore((s) => s.openFinishStudio);
 	const addToast = useAppStore((s) => s.addToast);
 	const [renderingMode, setRenderingMode] = import_react.useState("none");
 	const [activeRenderClipIndex, setActiveRenderClipIndex] = import_react.useState(null);
@@ -24612,64 +25591,6 @@ function Step6Export() {
 		clearQuickDownloadClip,
 		handleDownloadSingleClip
 	]);
-	const handleRenderAllAndZip = async () => {
-		if (enabledClips.length === 0 || isBusy) return;
-		setRenderingMode("all");
-		setZipReady(null);
-		const controller = new AbortController();
-		abortRef.current = controller;
-		const nextMap = new Map(renderedMap);
-		try {
-			for (const clip of enabledClips) {
-				if (controller.signal.aborted) break;
-				if (nextMap.has(clip.index)) continue;
-				setActiveRenderClipIndex(clip.index);
-				updateClipRenderState(clip.index, {
-					status: "rendering",
-					progress: 1,
-					error: void 0
-				});
-				try {
-					const result = await exportClipToBlob({
-						project,
-						clip,
-						profile,
-						platform,
-						signal: controller.signal,
-						onProgress: (pct) => updateClipRenderState(clip.index, { progress: pct })
-					});
-					nextMap.set(clip.index, result);
-					setRenderedClip(project.id, clip.index, result);
-					setRenderedMap(new Map(nextMap));
-					updateClipRenderState(clip.index, {
-						status: "done",
-						progress: 100,
-						outputSizeBytes: result.blob.size,
-						thumbnailDataUrl: result.thumbnailDataUrl
-					});
-				} catch (err) {
-					if (controller.signal.aborted) {
-						updateClipRenderState(clip.index, {
-							status: "pending",
-							progress: 0
-						});
-						break;
-					}
-					updateClipRenderState(clip.index, {
-						status: "error",
-						error: err instanceof Error ? err.message : "Render failed"
-					});
-				}
-			}
-			setRenderedClipsForProject(project.id, nextMap);
-			setRenderedMap(new Map(nextMap));
-			if (nextMap.size > 0 && !controller.signal.aborted) await packageAndSaveZip(nextMap, false);
-		} finally {
-			setRenderingMode("none");
-			setActiveRenderClipIndex(null);
-			abortRef.current = null;
-		}
-	};
 	const handleDownloadAllIndividually = async () => {
 		const ready = enabledClips.filter((c) => renderedMap.has(c.index));
 		if (ready.length === 0) return;
@@ -24743,13 +25664,18 @@ function Step6Export() {
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 							value: "1080p",
-							children: "1080p (HD)"
+							children: "1080p (Full HD)"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+							value: "1440p",
+							children: "1440p (2K Crisp)"
 						})
 					]
 				})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 					className: "mb-1.5 block text-xs font-medium text-slate-500 dark:text-[#8B94B3]",
 					children: "Frame rate"
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
+					"aria-label": "Frame rate",
 					value: es.fps,
 					onChange: (e) => updateExportSettings({ fps: e.target.value }),
 					className: "h-11 w-full rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#0B0F1A] px-3 text-sm",
@@ -24763,8 +25689,12 @@ function Step6Export() {
 							children: "30 fps"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+							value: "60",
+							children: "60 fps (Smooth)"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 							value: "source",
-							children: "Source"
+							children: "Source (up to 60 fps)"
 						})
 					]
 				})] })]
@@ -24831,9 +25761,9 @@ function Step6Export() {
 					!isBusy ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						disabled: enabledClips.length === 0 || buildingZip,
-						onClick: handleRenderAllAndZip,
-						className: "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] py-3 text-sm font-bold text-white shadow-lg shadow-[#7C5CFF]/25 hover:opacity-95 disabled:opacity-60",
-						children: [buildingZip ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-5 w-5 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Package, { className: "h-5 w-5" }), renderedCount === enabledClips.length && enabledClips.length > 0 ? `Rebuild ZIP for all ${enabledClips.length} clips` : renderedCount > 0 ? `Render remaining & ZIP all (${renderedCount}/${enabledClips.length} ready)` : `Render & download all ${enabledClips.length} clips (ZIP)`]
+						onClick: () => openFinishStudio(true),
+						className: "flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] py-3 text-sm font-bold text-white shadow-lg shadow-[#7C5CFF]/25 hover:opacity-95 disabled:opacity-60",
+						children: [buildingZip ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-5 w-5 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Package, { className: "h-5 w-5" }), renderedCount === enabledClips.length && enabledClips.length > 0 ? `Open Download Studio (${enabledClips.length} ready)` : `Finish & Create ${enabledClips.length} Clips (${es.fps === "source" ? "60" : es.fps} FPS)`]
 					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => abortRef.current?.abort(),
@@ -25076,23 +26006,24 @@ function Timeline() {
 	};
 	const playheadPct = Math.max(0, Math.min(100, currentTimeSec / totalDur * 100));
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "w-full rounded-2xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] p-3.5 sm:p-4 shadow-sm",
+		className: "glass-card w-full rounded-3xl p-4 sm:p-5",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mb-2.5 flex items-center justify-between gap-2",
+				className: "mb-3 flex items-center justify-between gap-2",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-500 dark:text-[#8B94B3] tabular-nums min-w-0",
+					className: "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-600 dark:text-sky-200 tabular-nums min-w-0",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "font-bold text-slate-900 dark:text-[#E8ECF8] whitespace-nowrap",
+							className: "text-base font-extrabold text-slate-900 dark:text-white whitespace-nowrap",
 							children: "Timeline"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							"aria-hidden": "true",
+							className: "text-sky-400",
 							children: "·"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "whitespace-nowrap font-medium",
+							className: "whitespace-nowrap font-bold",
 							children: [
 								project.clips.length,
 								" ",
@@ -25105,34 +26036,34 @@ function Timeline() {
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							"aria-hidden": "true",
-							className: "hidden sm:inline",
+							className: "hidden sm:inline text-sky-400",
 							children: "·"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "hidden sm:inline whitespace-nowrap",
+							className: "hidden sm:inline whitespace-nowrap font-semibold",
 							children: [formatTime(totalDur, false, "latin"), " total"]
 						})
 					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1.5",
+					className: "flex items-center gap-2",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							"aria-label": "Zoom out timeline",
 							onClick: () => setZoom((z) => Math.max(1, Number((z - .5).toFixed(1)))),
-							className: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(ZoomOut, { className: "h-4 w-4" })
+							className: "btn-3d-glass inline-flex h-12 w-12 items-center justify-center rounded-2xl",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ZoomOut, { className: "h-5 w-5" })
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "w-9 text-center font-mono text-xs font-semibold text-slate-600 dark:text-[#8B94B3] tabular-nums",
+							className: "w-11 text-center font-mono text-sm font-extrabold text-slate-800 dark:text-white tabular-nums",
 							children: [zoom, "x"]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							"aria-label": "Zoom in timeline",
 							onClick: () => setZoom((z) => Math.min(4, Number((z + .5).toFixed(1)))),
-							className: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(ZoomIn, { className: "h-4 w-4" })
+							className: "btn-3d-glass inline-flex h-12 w-12 items-center justify-center rounded-2xl",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ZoomIn, { className: "h-5 w-5" })
 						})
 					]
 				})]
@@ -25152,18 +26083,18 @@ function Timeline() {
 						width: `${zoom * 100}%`,
 						minWidth: "100%"
 					},
-					className: "relative h-20 cursor-pointer select-none overflow-hidden rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] transition-[width] duration-200",
+					className: "relative h-28 cursor-pointer select-none overflow-hidden rounded-2xl border-2 border-white/85 dark:border-sky-300/25 bg-sky-50/75 dark:bg-slate-950/60 shadow-inner transition-[width] duration-200",
 					children: [
 						hoverInfo && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: { left: `${hoverInfo.xPct}%` },
-							className: "pointer-events-none absolute top-1.5 z-30 -translate-x-1/2 rounded-lg bg-[#0B0F1A]/95 px-2.5 py-1 font-mono text-xs text-white shadow-lg",
+							className: "pointer-events-none absolute top-1.5 z-30 -translate-x-1/2 rounded-xl bg-slate-900/90 px-3 py-1 font-mono text-xs font-bold text-white shadow-lg",
 							children: hoverInfo.label
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "pointer-events-none absolute inset-0 flex items-center gap-[2px] px-1 opacity-30",
+							className: "pointer-events-none absolute inset-0 flex items-center gap-[2px] px-1 opacity-40",
 							children: bars.map((amp, i) => /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "flex-1 rounded-full bg-indigo-400 dark:bg-[#7C5CFF]",
-								style: { height: `${Math.round(amp * 74)}%` }
+								className: "flex-1 rounded-full bg-gradient-to-t from-sky-500 to-indigo-400",
+								style: { height: `${Math.round(amp * 76)}%` }
 							}, i))
 						}),
 						project.clips.map((clip, i) => {
@@ -25176,14 +26107,14 @@ function Timeline() {
 									left: `${leftPct}%`,
 									width: `${widthPct}%`
 								},
-								className: `absolute inset-y-0 transition-colors duration-150 border-r border-slate-300 dark:border-[#262E48] ${!clip.enabled ? "bg-slate-400/20 opacity-45" : isSelected ? "bg-[#7C5CFF]/32 ring-2 ring-inset ring-[#7C5CFF]" : i % 2 === 0 ? "bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25" : "bg-[#7C5CFF]/12 hover:bg-[#7C5CFF]/22"}`,
+								className: `absolute inset-y-0 transition-colors duration-150 border-r border-white/80 dark:border-sky-300/20 ${!clip.enabled ? "bg-slate-400/20 opacity-45" : isSelected ? "bg-gradient-to-b from-sky-400/40 to-indigo-500/30 ring-2 ring-inset ring-sky-500 shadow-[inset_0_0_20px_rgba(56,189,248,0.45)]" : i % 2 === 0 ? "bg-sky-400/12 hover:bg-sky-400/24" : "bg-indigo-400/12 hover:bg-indigo-400/24"}`,
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex h-full flex-col justify-between px-2.5 pt-3 pb-1.5 overflow-hidden",
+									className: "flex h-full flex-col justify-between px-2.5 pt-3.5 pb-2.5 overflow-hidden",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "truncate text-xs font-bold text-slate-900 dark:text-[#E8ECF8]",
+										className: "truncate text-sm font-extrabold text-slate-900 dark:text-white",
 										children: [lbl, clip.flaggedShort ? " · short" : ""]
 									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "truncate font-mono text-[11px] font-medium text-slate-600 dark:text-[#8B94B3] tabular-nums",
+										className: "truncate font-mono text-xs font-bold text-slate-700 dark:text-sky-200 tabular-nums",
 										children: [clip.duration.toFixed(0), "s"]
 									})]
 								}), i < project.clips.length - 1 && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -25194,20 +26125,20 @@ function Timeline() {
 										e.currentTarget.setPointerCapture(e.pointerId);
 										setDraggingClipIdx(clip.index);
 									},
-									className: "touch-none absolute right-[-8px] top-0 bottom-0 z-20 w-[16px] cursor-col-resize bg-transparent hover:bg-[#7C5CFF]/60"
+									className: "touch-none absolute right-[-11px] top-0 bottom-0 z-20 w-[22px] cursor-col-resize bg-transparent hover:bg-sky-500/55"
 								})]
 							}, clip.id);
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: { left: `${playheadPct}%` },
-							className: "pointer-events-none absolute inset-y-0 z-20 w-[2.5px] bg-white shadow-[0_0_10px_rgba(124,92,255,0.95)]",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute -left-[4.5px] -top-[2px] h-2.5 w-2.5 rounded-full bg-white ring-2 ring-[#7C5CFF]" })
+							className: "pointer-events-none absolute inset-y-0 z-20 w-[3px] bg-sky-500 shadow-[0_0_12px_rgba(14,165,233,0.95)]",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute -left-[5px] -top-[2px] h-3 w-3 rounded-full bg-white ring-2 ring-sky-500 shadow-md" })
 						})
 					]
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-				className: "mt-2 text-xs text-slate-500 dark:text-[#8B94B3]",
+				className: "mt-2.5 text-xs font-semibold text-slate-600 dark:text-sky-200/80",
 				children: "Tap any part to preview. Drag dividers to resize cleanly."
 			})
 		]
@@ -25396,6 +26327,8 @@ function App() {
 	const isPlaying = useAppStore((s) => s.isPlaying);
 	const selectedClipIndex = useAppStore((s) => s.selectedClipIndex);
 	const mobilePreviewExpanded = useAppStore((s) => s.mobilePreviewExpanded);
+	const finishStudioOpen = useAppStore((s) => s.finishStudioOpen);
+	const finishStudioAutoStart = useAppStore((s) => s.finishStudioAutoStart);
 	const setView = useAppStore((s) => s.setView);
 	const setStep = useAppStore((s) => s.setStep);
 	const toggleTheme = useAppStore((s) => s.toggleTheme);
@@ -25407,12 +26340,22 @@ function App() {
 	const setSelectedClipIndex = useAppStore((s) => s.setSelectedClipIndex);
 	const setShowCommandPalette = useAppStore((s) => s.setShowCommandPalette);
 	const setMobilePreviewExpanded = useAppStore((s) => s.setMobilePreviewExpanded);
+	const openFinishStudio = useAppStore((s) => s.openFinishStudio);
+	const closeFinishStudio = useAppStore((s) => s.closeFinishStudio);
 	const project = useActiveProject();
 	const s = getStrings("en");
 	const [uploadedFile, setUploadedFile] = import_react.useState(null);
 	import_react.useEffect(() => {
 		document.documentElement.classList.toggle("dark", theme === "dark");
 	}, [theme]);
+	import_react.useEffect(() => {
+		const onUnhandled = (event) => {
+			event.preventDefault();
+			console.warn("Recovered from async error:", event.reason);
+		};
+		window.addEventListener("unhandledrejection", onUnhandled);
+		return () => window.removeEventListener("unhandledrejection", onUnhandled);
+	}, []);
 	import_react.useEffect(() => {
 		const onKeyDown = (e) => {
 			const target = e.target;
@@ -25431,7 +26374,7 @@ function App() {
 			}
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "e") {
 				e.preventDefault();
-				setStep(6);
+				openFinishStudio(true);
 				return;
 			}
 			if (inInput) return;
@@ -25452,7 +26395,7 @@ function App() {
 		setShowCommandPalette,
 		undo,
 		redo,
-		setStep
+		openFinishStudio
 	]);
 	const STEPS = [
 		{
@@ -25521,36 +26464,43 @@ function App() {
 		}
 	];
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: `min-h-screen flex flex-col bg-[#F4F6FB] text-[#0F172A] dark:bg-[#0B0F1A] dark:text-[#E8ECF8] ${activeView === "editor" ? "lg:h-screen lg:overflow-hidden" : ""}`,
+		className: `min-h-screen flex flex-col glow-aurora-bg text-[#0F172A] dark:text-[#F1F5F9] ${activeView === "editor" ? "lg:h-screen lg:overflow-hidden" : ""}`,
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
-				className: "sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 dark:border-[#262E48] bg-white/95 dark:bg-[#121829]/95 backdrop-blur-md px-4 lg:px-6",
+				className: "sticky top-0 z-40 glass-header flex h-[80px] shrink-0 items-center justify-between gap-4 px-4 lg:px-8",
 				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => setView("editor"),
-						className: "text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-[#E8ECF8] whitespace-nowrap shrink-0 py-2",
-						children: "ClipSplit Pro"
+						className: "inline-flex items-center gap-3 whitespace-nowrap shrink-0 py-1.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "inline-flex h-11 w-11 items-center justify-center rounded-2xl btn-3d-primary",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Scissors, { className: "h-5 w-5 text-white" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "text-xl sm:text-[26px] font-extrabold tracking-tight glow-brand-text",
+							children: "ClipSplit Pro"
+						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("nav", {
-						className: "hidden md:flex items-center gap-2 lg:gap-3 text-[15px] font-medium text-slate-600 dark:text-[#8B94B3]",
+						className: "hidden md:flex items-center gap-2.5 lg:gap-3 text-base font-bold",
 						children: NAV_ITEMS.map((item) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: () => setView(item.id),
-							className: `rounded-xl px-3.5 py-2 whitespace-nowrap shrink-0 hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8] ${activeView === item.id ? "bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD] font-semibold" : ""}`,
+							className: `min-h-[50px] rounded-2xl px-5 py-2.5 whitespace-nowrap shrink-0 font-extrabold ${activeView === item.id ? "btn-3d-active" : "btn-3d-glass text-slate-700 dark:text-slate-200"}`,
 							children: item.label
 						}, item.id))
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
-						onClick: () => setStep(6),
-						className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] px-5 py-2 text-sm font-semibold text-white shadow-md hover:opacity-95 whitespace-nowrap shrink-0",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }), s.export]
+						"data-testid": "finish-top-btn",
+						onClick: () => openFinishStudio(true),
+						className: "btn-3d-primary inline-flex min-h-[56px] items-center gap-2.5 rounded-2xl px-6 sm:px-8 py-3 text-[16px] sm:text-[17px] font-extrabold whitespace-nowrap shrink-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "h-5 w-5" }), "Finish"]
 					})
 				]
 			}),
 			activeView !== "editor" ? /* @__PURE__ */ import_jsx_runtime.jsxs("main", {
-				className: "flex-1 pb-24 lg:pb-10 smooth-panel",
+				className: "flex-1 pb-28 lg:pb-12 smooth-panel",
 				children: [
 					activeView === "home" && /* @__PURE__ */ import_jsx_runtime.jsx(HomeView, {}),
 					activeView === "brand-kit" && /* @__PURE__ */ import_jsx_runtime.jsx(BrandKitView, {}),
@@ -25562,84 +26512,84 @@ function App() {
 			}, activeView) : /* @__PURE__ */ import_jsx_runtime.jsxs("main", {
 				className: "flex flex-1 flex-col min-h-0",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#262E48] bg-slate-50/90 dark:bg-[#0E1424] px-3 sm:px-4 py-2 text-sm",
+					className: "glass-panel flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3.5 sm:px-6 py-2.5 text-sm",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2 min-w-0",
+						className: "flex items-center gap-2.5 min-w-0",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 								type: "text",
 								"aria-label": "Project name",
 								value: project.name,
 								onChange: (e) => renameProject(e.target.value),
-								className: "h-10 w-44 sm:w-56 truncate rounded-xl border border-transparent bg-transparent px-2.5 text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#E8ECF8] hover:border-slate-300 dark:hover:border-[#262E48] focus:border-[#7C5CFF] focus:bg-white dark:focus:bg-[#121829] outline-none"
+								className: "h-11 w-44 sm:w-64 truncate rounded-2xl border border-white/70 dark:border-sky-300/20 bg-white/55 dark:bg-slate-900/40 px-3 text-sm sm:text-base font-bold text-slate-900 dark:text-white hover:border-sky-400 focus:border-sky-500 focus:bg-white/90 dark:focus:bg-slate-900/80 outline-none shadow-sm"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden sm:inline text-slate-400 dark:text-[#8B94B3]",
+								className: "hidden sm:inline text-sky-400",
 								children: "·"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden sm:inline text-xs font-medium text-slate-500 dark:text-[#8B94B3] whitespace-nowrap",
+								className: "hidden sm:inline text-xs font-bold text-slate-600 dark:text-sky-200/80 whitespace-nowrap",
 								children: savedStatus === "saving" ? "Saving..." : s.saved
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden sm:inline text-slate-400 dark:text-[#8B94B3]",
+								className: "hidden sm:inline text-sky-400",
 								children: "·"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden sm:inline text-xs font-medium text-slate-500 dark:text-[#8B94B3] whitespace-nowrap",
+								className: "hidden sm:inline text-xs font-bold text-slate-600 dark:text-sky-200/80 whitespace-nowrap",
 								children: project.mode === "local" ? s.localMode : s.cloudMode
 							})
 						]
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2",
+						className: "flex items-center gap-2.5",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": s.undo,
 								disabled: undoStackLen === 0,
 								onClick: undo,
-								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] disabled:opacity-35 hover:border-[#7C5CFF]",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(Undo2, { className: "h-4 w-4" })
+								className: "btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl disabled:opacity-40",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Undo2, { className: "h-5 w-5" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": s.redo,
 								disabled: redoStackLen === 0,
 								onClick: redo,
-								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] disabled:opacity-35 hover:border-[#7C5CFF]",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(Redo2, { className: "h-4 w-4" })
+								className: "btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl disabled:opacity-40",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Redo2, { className: "h-5 w-5" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								"aria-label": "Command palette",
 								onClick: () => setShowCommandPalette(true),
-								className: "hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] px-3 text-sm font-medium text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF]",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Command, { className: "h-4 w-4" }), " K"]
+								className: "btn-3d-glass hidden sm:inline-flex h-11 items-center gap-1.5 rounded-2xl px-4 text-sm font-bold",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Command, { className: "h-4 w-4 text-sky-600 dark:text-sky-300" }), " K"]
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								"aria-label": "Toggle theme",
 								onClick: toggleTheme,
-								className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] hover:border-[#7C5CFF]",
-								children: theme === "dark" ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "h-4 w-4" })
+								className: "btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl",
+								children: theme === "dark" ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "h-5 w-5 text-amber-300" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "h-5 w-5 text-indigo-600" })
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx(PWAInstallButton, {})
 						]
 					})]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-1 flex-col lg:grid lg:grid-cols-[228px_1fr_396px] min-h-0 overflow-hidden",
+					className: "flex flex-1 flex-col lg:grid lg:grid-cols-[276px_1fr_452px] min-h-0 overflow-hidden",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
-							className: "hidden lg:flex flex-col border-r border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] p-3.5 overflow-y-auto smooth-scroll",
+							className: "hidden lg:flex flex-col glass-panel border-r p-4 overflow-y-auto smooth-scroll",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "space-y-1.5",
+								className: "space-y-3",
 								children: STEPS.map((step) => {
 									const Icon = step.icon;
 									const active = activeStep === step.id;
 									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
 										onClick: () => setStep(step.id),
-										className: `flex w-full min-h-[48px] items-center justify-between gap-2.5 rounded-xl px-4 py-3 text-left text-sm font-semibold ${active ? "bg-gradient-to-r from-[#7C5CFF]/22 to-[#3B82F6]/15 text-[#7C5CFF] dark:text-[#C4B5FD] shadow-sm" : "text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]"}`,
+										className: `flex w-full min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left text-[16px] font-extrabold ${active ? "btn-3d-primary" : "btn-3d-glass text-slate-700 dark:text-slate-100"}`,
 										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 											className: "flex items-center gap-3 min-w-0",
 											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "h-5 w-5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
@@ -25650,36 +26600,36 @@ function App() {
 													step.label
 												]
 											})]
-										}), step.done && !active && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4 shrink-0 text-emerald-500" })]
+										}), step.done && !active && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-5 w-5 shrink-0 text-emerald-500" })]
 									}, step.id);
 								})
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "mt-auto space-y-1.5 border-t border-slate-200 dark:border-[#262E48] pt-3.5 text-sm font-medium text-slate-600 dark:text-[#8B94B3]",
+								className: "mt-auto space-y-2.5 border-t border-white/60 dark:border-sky-300/15 pt-4 text-sm font-bold",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => setView("history"),
-									className: "flex min-h-[44px] w-full items-center rounded-xl px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
+									className: "btn-3d-glass flex min-h-[48px] w-full items-center rounded-2xl px-4 py-2.5 text-left",
 									children: s.history
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => setView("help"),
-									className: "flex min-h-[44px] w-full items-center rounded-xl px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]",
+									className: "btn-3d-glass flex min-h-[48px] w-full items-center rounded-2xl px-4 py-2.5 text-left",
 									children: s.help
 								})]
 							})]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
-							className: "flex flex-col items-center justify-between gap-3.5 p-3.5 sm:p-4 overflow-y-auto min-h-0 smooth-scroll",
+							className: "flex flex-col items-center justify-between gap-2.5 p-3 sm:p-4 overflow-y-auto min-h-0 smooth-scroll",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex w-full items-center justify-between lg:hidden",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-sm font-bold text-slate-800 dark:text-[#E8ECF8]",
+										className: "text-base font-extrabold text-slate-900 dark:text-white",
 										children: "Live Preview"
 									}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
 										onClick: () => setMobilePreviewExpanded(!mobilePreviewExpanded),
-										className: "inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] px-3.5 py-2 text-sm font-semibold",
+										className: "btn-3d-glass inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold",
 										children: [mobilePreviewExpanded ? "Hide" : "Show", mobilePreviewExpanded ? /* @__PURE__ */ import_jsx_runtime.jsx(ChevronUp, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, { className: "h-4 w-4" })]
 									})]
 								}),
@@ -25688,13 +26638,13 @@ function App() {
 									children: /* @__PURE__ */ import_jsx_runtime.jsx(CanvasPreview, {})
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "w-full max-w-[820px]",
+									className: "w-full max-w-[860px]",
 									children: /* @__PURE__ */ import_jsx_runtime.jsx(Timeline, {})
 								})
 							]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
-							className: "flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] p-4 sm:p-5 pb-28 lg:pb-5 overflow-y-auto gap-6 smooth-scroll",
+							className: "flex flex-col glass-panel border-t lg:border-t-0 lg:border-l p-5 sm:p-6 pb-32 lg:pb-6 overflow-y-auto gap-6 smooth-scroll",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex-1 smooth-panel",
 								children: [
@@ -25706,7 +26656,7 @@ function App() {
 									activeStep === 6 && /* @__PURE__ */ import_jsx_runtime.jsx(Step6Export, {})
 								]
 							}, activeStep), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "border-t border-slate-200 dark:border-[#262E48] pt-5",
+								className: "border-t border-white/60 dark:border-sky-300/15 pt-5",
 								children: /* @__PURE__ */ import_jsx_runtime.jsx(ClipsList, {})
 							})]
 						})
@@ -25715,15 +26665,15 @@ function App() {
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("nav", {
 				"aria-label": "Editor steps",
-				className: "fixed bottom-0 inset-x-0 z-30 grid grid-cols-6 border-t border-slate-200 dark:border-[#262E48] bg-white/95 dark:bg-[#121829]/95 backdrop-blur-md lg:hidden",
+				className: "fixed bottom-0 inset-x-0 z-30 glass-nav-mobile grid grid-cols-6 gap-1 px-1.5 pt-1.5 pb-2.5 lg:hidden",
 				children: STEPS.map((step) => {
 					const Icon = step.icon;
 					const active = activeView === "editor" && activeStep === step.id;
 					return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => setStep(step.id),
-						className: `flex h-[68px] flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold ${active ? "text-[#7C5CFF] dark:text-[#C4B5FD] bg-[#7C5CFF]/10" : "text-slate-500 dark:text-[#8B94B3]"}`,
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "h-5 w-5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: `flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-extrabold ${active ? "btn-3d-primary" : "text-slate-600 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/5"}`,
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "h-6 w-6" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate max-w-full",
 							children: step.shortLabel
 						})]
@@ -25745,9 +26695,87 @@ function App() {
 				}, t.id))
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, {}),
-			/* @__PURE__ */ import_jsx_runtime.jsx(CommandPaletteModal, {})
+			/* @__PURE__ */ import_jsx_runtime.jsx(CommandPaletteModal, {}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(FinishStudio, {
+				open: finishStudioOpen,
+				autoStart: finishStudioAutoStart,
+				onClose: closeFinishStudio
+			})
 		]
 	});
 }
+// src/components/ErrorBoundary.tsx
+var ErrorBoundary = class extends import_react.Component {
+	constructor(..._args) {
+		super(..._args);
+		this.state = {
+			hasError: false,
+			errorMessage: ""
+		};
+		this.handleReload = () => {
+			this.setState({
+				hasError: false,
+				errorMessage: ""
+			});
+			window.location.reload();
+		};
+		this.handleRecover = () => {
+			this.setState({
+				hasError: false,
+				errorMessage: ""
+			});
+		};
+	}
+	static getDerivedStateFromError(error) {
+		return {
+			hasError: true,
+			errorMessage: error?.message || "An unexpected error occurred."
+		};
+	}
+	componentDidCatch(error, info) {
+		console.error("ClipSplit Pro runtime error:", error, info);
+	}
+	render() {
+		if (this.state.hasError) return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "flex min-h-screen items-center justify-center bg-[#0B0F1A] p-6 text-[#E8ECF8]",
+			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "w-full max-w-md rounded-2xl border border-[#262E48] bg-[#121829] p-6 text-center shadow-2xl",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/15 text-red-400",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "h-7 w-7" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+						className: "text-xl font-bold",
+						children: "Something went wrong"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "mt-2 text-sm text-[#8B94B3]",
+						children: "Your project is auto-saved in this browser. Try recovering or reload ClipSplit Pro."
+					}),
+					this.state.errorMessage && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mt-4 rounded-xl border border-[#262E48] bg-[#0B0F1A] px-3 py-2 text-xs font-mono text-red-300 break-words",
+						children: this.state.errorMessage
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "mt-5 flex flex-col sm:flex-row gap-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: this.handleRecover,
+							className: "flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#262E48] bg-[#1A2138] px-4 text-sm font-semibold hover:border-[#7C5CFF]",
+							children: "Try Again"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: this.handleReload,
+							className: "flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] px-4 text-sm font-bold text-white",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, { className: "h-4 w-4" }), "Reload App"]
+						})]
+					})
+				]
+			})
+		});
+		return this.props.children;
+	}
+};
 // src/main.tsx
-import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(App, {}));
+import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, { children: /* @__PURE__ */ import_jsx_runtime.jsx(App, {}) }));

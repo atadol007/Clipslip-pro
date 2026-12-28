@@ -10,6 +10,7 @@ import {
   Palette,
   Redo2,
   Scissors,
+  Sparkles,
   Sun,
   Type,
   Undo2,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { CanvasPreview } from './components/CanvasPreview';
 import { ClipsList } from './components/ClipsList';
+import { FinishStudio } from './components/FinishStudio';
 import {
   BrandKitView,
   CommandPaletteModal,
@@ -50,6 +52,8 @@ export default function App() {
   const isPlaying = useAppStore((s) => s.isPlaying);
   const selectedClipIndex = useAppStore((s) => s.selectedClipIndex);
   const mobilePreviewExpanded = useAppStore((s) => s.mobilePreviewExpanded);
+  const finishStudioOpen = useAppStore((s) => s.finishStudioOpen);
+  const finishStudioAutoStart = useAppStore((s) => s.finishStudioAutoStart);
 
   const setView = useAppStore((s) => s.setView);
   const setStep = useAppStore((s) => s.setStep);
@@ -62,6 +66,8 @@ export default function App() {
   const setSelectedClipIndex = useAppStore((s) => s.setSelectedClipIndex);
   const setShowCommandPalette = useAppStore((s) => s.setShowCommandPalette);
   const setMobilePreviewExpanded = useAppStore((s) => s.setMobilePreviewExpanded);
+  const openFinishStudio = useAppStore((s) => s.openFinishStudio);
+  const closeFinishStudio = useAppStore((s) => s.closeFinishStudio);
 
   const project = useActiveProject();
   const s = getStrings('en');
@@ -70,6 +76,15 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    const onUnhandled = (event: PromiseRejectionEvent) => {
+      event.preventDefault();
+      console.warn('Recovered from async error:', event.reason);
+    };
+    window.addEventListener('unhandledrejection', onUnhandled);
+    return () => window.removeEventListener('unhandledrejection', onUnhandled);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -92,7 +107,7 @@ export default function App() {
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') {
         e.preventDefault();
-        setStep(6);
+        openFinishStudio(true);
         return;
       }
       if (inInput) return;
@@ -107,7 +122,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isPlaying, selectedClipIndex, project.clips.length, setIsPlaying, setSelectedClipIndex, setShowCommandPalette, undo, redo, setStep]);
+  }, [isPlaying, selectedClipIndex, project.clips.length, setIsPlaying, setSelectedClipIndex, setShowCommandPalette, undo, redo, openFinishStudio]);
 
   const STEPS: Array<{ id: EditorStep; label: string; shortLabel: string; icon: typeof Upload; done: boolean }> = [
     { id: 1, label: s.step1, shortLabel: 'Upload', icon: Upload, done: project.source.durationSec > 0 },
@@ -127,27 +142,32 @@ export default function App() {
   ];
 
   return (
-    <div className={`min-h-screen flex flex-col bg-[#F4F6FB] text-[#0F172A] dark:bg-[#0B0F1A] dark:text-[#E8ECF8] ${activeView === 'editor' ? 'lg:h-screen lg:overflow-hidden' : ''}`}>
-      {/* Strict 3-Zone Top Bar — Spacious & Touch Friendly */}
-      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 dark:border-[#262E48] bg-white/95 dark:bg-[#121829]/95 backdrop-blur-md px-4 lg:px-6">
+    <div className={`min-h-screen flex flex-col glow-aurora-bg text-[#0F172A] dark:text-[#F1F5F9] ${activeView === 'editor' ? 'lg:h-screen lg:overflow-hidden' : ''}`}>
+      {/* Strict 3-Zone Top Bar — Luminous Glassmorphism & Huge 3D Controls */}
+      <header className="sticky top-0 z-40 glass-header flex h-[80px] shrink-0 items-center justify-between gap-4 px-4 lg:px-8">
         <button
           type="button"
           onClick={() => setView('editor')}
-          className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-[#E8ECF8] whitespace-nowrap shrink-0 py-2"
+          className="inline-flex items-center gap-3 whitespace-nowrap shrink-0 py-1.5"
         >
-          ClipSplit Pro
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl btn-3d-primary">
+            <Scissors className="h-5 w-5 text-white" />
+          </span>
+          <span className="text-xl sm:text-[26px] font-extrabold tracking-tight glow-brand-text">
+            ClipSplit Pro
+          </span>
         </button>
 
-        <nav className="hidden md:flex items-center gap-2 lg:gap-3 text-[15px] font-medium text-slate-600 dark:text-[#8B94B3]">
+        <nav className="hidden md:flex items-center gap-2.5 lg:gap-3 text-base font-bold">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setView(item.id)}
-              className={`rounded-xl px-3.5 py-2 whitespace-nowrap shrink-0 hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8] ${
+              className={`min-h-[50px] rounded-2xl px-5 py-2.5 whitespace-nowrap shrink-0 font-extrabold ${
                 activeView === item.id
-                  ? 'bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD] font-semibold'
-                  : ''
+                  ? 'btn-3d-active'
+                  : 'btn-3d-glass text-slate-700 dark:text-slate-200'
               }`}
             >
               {item.label}
@@ -157,17 +177,18 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setStep(6)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] px-5 py-2 text-sm font-semibold text-white shadow-md hover:opacity-95 whitespace-nowrap shrink-0"
+          data-testid="finish-top-btn"
+          onClick={() => openFinishStudio(true)}
+          className="btn-3d-primary inline-flex min-h-[56px] items-center gap-2.5 rounded-2xl px-6 sm:px-8 py-3 text-[16px] sm:text-[17px] font-extrabold whitespace-nowrap shrink-0"
         >
-          <Download className="h-4 w-4" />
-          {s.export}
+          <Sparkles className="h-5 w-5" />
+          Finish
         </button>
       </header>
 
       {/* Secondary Views */}
       {activeView !== 'editor' ? (
-        <main key={activeView} className="flex-1 pb-24 lg:pb-10 smooth-panel">
+        <main key={activeView} className="flex-1 pb-28 lg:pb-12 smooth-panel">
           {activeView === 'home' && <HomeView />}
           {activeView === 'brand-kit' && <BrandKitView />}
           {activeView === 'templates' && <TemplatesView />}
@@ -178,69 +199,69 @@ export default function App() {
       ) : (
         <main className="flex flex-1 flex-col min-h-0">
           {/* Editor Workspace Sub-toolbar */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#262E48] bg-slate-50/90 dark:bg-[#0E1424] px-3 sm:px-4 py-2 text-sm">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="glass-panel flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3.5 sm:px-6 py-2.5 text-sm">
+            <div className="flex items-center gap-2.5 min-w-0">
               <input
                 type="text"
                 aria-label="Project name"
                 value={project.name}
                 onChange={(e) => renameProject(e.target.value)}
-                className="h-10 w-44 sm:w-56 truncate rounded-xl border border-transparent bg-transparent px-2.5 text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#E8ECF8] hover:border-slate-300 dark:hover:border-[#262E48] focus:border-[#7C5CFF] focus:bg-white dark:focus:bg-[#121829] outline-none"
+                className="h-11 w-44 sm:w-64 truncate rounded-2xl border border-white/70 dark:border-sky-300/20 bg-white/55 dark:bg-slate-900/40 px-3 text-sm sm:text-base font-bold text-slate-900 dark:text-white hover:border-sky-400 focus:border-sky-500 focus:bg-white/90 dark:focus:bg-slate-900/80 outline-none shadow-sm"
               />
-              <span className="hidden sm:inline text-slate-400 dark:text-[#8B94B3]">·</span>
-              <span className="hidden sm:inline text-xs font-medium text-slate-500 dark:text-[#8B94B3] whitespace-nowrap">
+              <span className="hidden sm:inline text-sky-400">·</span>
+              <span className="hidden sm:inline text-xs font-bold text-slate-600 dark:text-sky-200/80 whitespace-nowrap">
                 {savedStatus === 'saving' ? 'Saving...' : s.saved}
               </span>
-              <span className="hidden sm:inline text-slate-400 dark:text-[#8B94B3]">·</span>
-              <span className="hidden sm:inline text-xs font-medium text-slate-500 dark:text-[#8B94B3] whitespace-nowrap">
+              <span className="hidden sm:inline text-sky-400">·</span>
+              <span className="hidden sm:inline text-xs font-bold text-slate-600 dark:text-sky-200/80 whitespace-nowrap">
                 {project.mode === 'local' ? s.localMode : s.cloudMode}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 aria-label={s.undo}
                 disabled={undoStackLen === 0}
                 onClick={undo}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] disabled:opacity-35 hover:border-[#7C5CFF]"
+                className="btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl disabled:opacity-40"
               >
-                <Undo2 className="h-4 w-4" />
+                <Undo2 className="h-5 w-5" />
               </button>
               <button
                 type="button"
                 aria-label={s.redo}
                 disabled={redoStackLen === 0}
                 onClick={redo}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] disabled:opacity-35 hover:border-[#7C5CFF]"
+                className="btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl disabled:opacity-40"
               >
-                <Redo2 className="h-4 w-4" />
+                <Redo2 className="h-5 w-5" />
               </button>
               <button
                 type="button"
                 aria-label="Command palette"
                 onClick={() => setShowCommandPalette(true)}
-                className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] px-3 text-sm font-medium text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF]"
+                className="btn-3d-glass hidden sm:inline-flex h-11 items-center gap-1.5 rounded-2xl px-4 text-sm font-bold"
               >
-                <Command className="h-4 w-4" /> K
+                <Command className="h-4 w-4 text-sky-600 dark:text-sky-300" /> K
               </button>
               <button
                 type="button"
                 aria-label="Toggle theme"
                 onClick={toggleTheme}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] hover:border-[#7C5CFF]"
+                className="btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl"
               >
-                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {theme === 'dark' ? <Sun className="h-5 w-5 text-amber-300" /> : <Moon className="h-5 w-5 text-indigo-600" />}
               </button>
               <PWAInstallButton />
             </div>
           </div>
 
-          {/* Main 3-Column Desktop Editor Shell / Single-Column Mobile */}
-          <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[228px_1fr_396px] min-h-0 overflow-hidden">
-            {/* Desktop Left Step Rail */}
-            <aside className="hidden lg:flex flex-col border-r border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] p-3.5 overflow-y-auto smooth-scroll">
-              <div className="space-y-1.5">
+          {/* Main 3-Column Spacious Desktop Editor Shell / Single-Column Mobile */}
+          <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[276px_1fr_452px] min-h-0 overflow-hidden">
+            {/* Desktop Left Step Rail — Frosted Glass & 3D Step Buttons */}
+            <aside className="hidden lg:flex flex-col glass-panel border-r p-4 overflow-y-auto smooth-scroll">
+              <div className="space-y-3">
                 {STEPS.map((step) => {
                   const Icon = step.icon;
                   const active = activeStep === step.id;
@@ -249,10 +270,10 @@ export default function App() {
                       key={step.id}
                       type="button"
                       onClick={() => setStep(step.id)}
-                      className={`flex w-full min-h-[48px] items-center justify-between gap-2.5 rounded-xl px-4 py-3 text-left text-sm font-semibold ${
+                      className={`flex w-full min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left text-[16px] font-extrabold ${
                         active
-                          ? 'bg-gradient-to-r from-[#7C5CFF]/22 to-[#3B82F6]/15 text-[#7C5CFF] dark:text-[#C4B5FD] shadow-sm'
-                          : 'text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]'
+                          ? 'btn-3d-primary'
+                          : 'btn-3d-glass text-slate-700 dark:text-slate-100'
                       }`}
                     >
                       <span className="flex items-center gap-3 min-w-0">
@@ -262,25 +283,25 @@ export default function App() {
                         </span>
                       </span>
                       {step.done && !active && (
-                        <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+                        <Check className="h-5 w-5 shrink-0 text-emerald-500" />
                       )}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="mt-auto space-y-1.5 border-t border-slate-200 dark:border-[#262E48] pt-3.5 text-sm font-medium text-slate-600 dark:text-[#8B94B3]">
+              <div className="mt-auto space-y-2.5 border-t border-white/60 dark:border-sky-300/15 pt-4 text-sm font-bold">
                 <button
                   type="button"
                   onClick={() => setView('history')}
-                  className="flex min-h-[44px] w-full items-center rounded-xl px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+                  className="btn-3d-glass flex min-h-[48px] w-full items-center rounded-2xl px-4 py-2.5 text-left"
                 >
                   {s.history}
                 </button>
                 <button
                   type="button"
                   onClick={() => setView('help')}
-                  className="flex min-h-[44px] w-full items-center rounded-xl px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+                  className="btn-3d-glass flex min-h-[48px] w-full items-center rounded-2xl px-4 py-2.5 text-left"
                 >
                   {s.help}
                 </button>
@@ -288,15 +309,15 @@ export default function App() {
             </aside>
 
             {/* Center Stage: Live Preview + Timeline */}
-            <section className="flex flex-col items-center justify-between gap-3.5 p-3.5 sm:p-4 overflow-y-auto min-h-0 smooth-scroll">
+            <section className="flex flex-col items-center justify-between gap-2.5 p-3 sm:p-4 overflow-y-auto min-h-0 smooth-scroll">
               <div className="flex w-full items-center justify-between lg:hidden">
-                <span className="text-sm font-bold text-slate-800 dark:text-[#E8ECF8]">
+                <span className="text-base font-extrabold text-slate-900 dark:text-white">
                   Live Preview
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobilePreviewExpanded(!mobilePreviewExpanded)}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] px-3.5 py-2 text-sm font-semibold"
+                  className="btn-3d-glass inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold"
                 >
                   {mobilePreviewExpanded ? 'Hide' : 'Show'}
                   {mobilePreviewExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -307,13 +328,13 @@ export default function App() {
                 <CanvasPreview />
               </div>
 
-              <div className="w-full max-w-[820px]">
+              <div className="w-full max-w-[860px]">
                 <Timeline />
               </div>
             </section>
 
             {/* Right Inspector + Clips List */}
-            <aside className="flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] p-4 sm:p-5 pb-28 lg:pb-5 overflow-y-auto gap-6 smooth-scroll">
+            <aside className="flex flex-col glass-panel border-t lg:border-t-0 lg:border-l p-5 sm:p-6 pb-32 lg:pb-6 overflow-y-auto gap-6 smooth-scroll">
               <div key={activeStep} className="flex-1 smooth-panel">
                 {activeStep === 1 && <Step1Upload onFileSelected={(f) => setUploadedFile(f)} />}
                 {activeStep === 2 && <Step2Split />}
@@ -323,7 +344,7 @@ export default function App() {
                 {activeStep === 6 && <Step6Export />}
               </div>
 
-              <div className="border-t border-slate-200 dark:border-[#262E48] pt-5">
+              <div className="border-t border-white/60 dark:border-sky-300/15 pt-5">
                 <ClipsList />
               </div>
             </aside>
@@ -331,10 +352,10 @@ export default function App() {
         </main>
       )}
 
-      {/* Mobile Sticky 6-Step Bottom Tab Bar — Big Clear Labels & Icons */}
+      {/* Mobile Sticky 6-Step Bottom Tab Bar — Frosted Glass & 3D Active Tab */}
       <nav
         aria-label="Editor steps"
-        className="fixed bottom-0 inset-x-0 z-30 grid grid-cols-6 border-t border-slate-200 dark:border-[#262E48] bg-white/95 dark:bg-[#121829]/95 backdrop-blur-md lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 glass-nav-mobile grid grid-cols-6 gap-1 px-1.5 pt-1.5 pb-2.5 lg:hidden"
       >
         {STEPS.map((step) => {
           const Icon = step.icon;
@@ -344,13 +365,13 @@ export default function App() {
               key={step.id}
               type="button"
               onClick={() => setStep(step.id)}
-              className={`flex h-[68px] flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold ${
+              className={`flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-extrabold ${
                 active
-                  ? 'text-[#7C5CFF] dark:text-[#C4B5FD] bg-[#7C5CFF]/10'
-                  : 'text-slate-500 dark:text-[#8B94B3]'
+                  ? 'btn-3d-primary'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/5'
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-6 w-6" />
               <span className="truncate max-w-full">{step.shortLabel}</span>
             </button>
           );
@@ -386,6 +407,11 @@ export default function App() {
 
       <OfflineIndicator />
       <CommandPaletteModal />
+      <FinishStudio
+        open={finishStudioOpen}
+        autoStart={finishStudioAutoStart}
+        onClose={closeFinishStudio}
+      />
     </div>
   );
 }

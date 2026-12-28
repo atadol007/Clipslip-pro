@@ -45,25 +45,38 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare APK file
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk ClipSplit-Pro.apk
+      - name: Prepare APK files
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ClipSplit-Pro-v3.0.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk ClipSplit-Pro.apk
+          ls -lh ClipSplit-Pro-v3.0.apk
 
       - name: Upload APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClipSplit-Pro-APK
-          path: ClipSplit-Pro.apk
+          name: ClipSplit-Pro-v3.0-APK
+          path: ClipSplit-Pro-v3.0.apk
           retention-days: 90
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: ClipSplit Pro Android APK
+          name: ClipSplit Pro v3.0 Android APK (Light Glow Glass · 3D Buttons · Windowed Mode)
           body: |
-            Download **ClipSplit-Pro.apk** below and install it on your Android device.
+            Download **ClipSplit-Pro-v3.0.apk** below and install it on your Android device.
+
+            Highlights in v3.0:
+            - New luminous Light-Glow Glassmorphism design across every workspace & studio screen
+            - Sculpted 3D raised buttons with tactile press animation and soft glowing edges
+            - Bigger, more spacious layouts, sliders, preview controls, and Finish Studio
+            - Runs in standard non-fullscreen window mode with visible light status & navigation bars
+            - Smooth 60 FPS preview/export and crash-proof 256 KB chunked mobile downloads
+
             Built automatically from `${{ github.sha }}`.
-          files: ClipSplit-Pro.apk
+          files: |
+            ClipSplit-Pro-v3.0.apk
+            ClipSplit-Pro.apk
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

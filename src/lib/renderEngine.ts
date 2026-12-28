@@ -75,6 +75,14 @@ function drawRoundedRectPath(
 }
 
 function buildFilterString(enhance: DesignSettings['enhance']): string {
+  const isNeutral =
+    enhance.brightness === 100 &&
+    enhance.contrast === 100 &&
+    enhance.saturation === 100 &&
+    enhance.look === 'natural' &&
+    enhance.temperature === 0;
+  if (isNeutral) return 'none';
+
   let b = enhance.brightness;
   let c = enhance.contrast;
   let s = enhance.saturation;
@@ -530,7 +538,10 @@ export function renderCompositeFrame(params: RenderFrameParams) {
   if (design.frame.rotate90) ctx.rotate((design.frame.rotate90 * Math.PI) / 180);
   ctx.translate(-(vf.x + vf.w / 2), -(vf.y + vf.h / 2));
 
-  ctx.filter = buildFilterString(design.enhance);
+  const filterStr = buildFilterString(design.enhance);
+  if (filterStr !== 'none') {
+    ctx.filter = filterStr;
+  }
 
   if (hasLiveVideo && videoElement) {
     ctx.fillStyle = '#000000';
@@ -1092,7 +1103,10 @@ export async function exportClipToBlob(params: {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable.');
 
-  const fps = project.exportSettings.fps === 'source' ? 30 : Math.min(30, Number(project.exportSettings.fps) || 30);
+  const fps =
+    project.exportSettings.fps === 'source'
+      ? Math.max(24, Math.min(60, Math.round((project.source.fpsNum || 60) / (project.source.fpsDen || 1)) || 60))
+      : Math.max(24, Math.min(60, Number(project.exportSettings.fps) || 60));
 
   let videoEl: HTMLVideoElement | null = null;
   if (!project.source.isDemo && project.source.objectUrl) {
@@ -1100,15 +1114,27 @@ export async function exportClipToBlob(params: {
     videoEl.src = project.source.objectUrl;
     videoEl.muted = project.design.enhance.mute;
     videoEl.playsInline = true;
+    videoEl.preload = 'auto';
     await new Promise<void>((resolve, reject) => {
       if (!videoEl) return resolve();
-      videoEl.onloadeddata = () => resolve();
-      videoEl.onerror = () => reject(new Error('Could not decode source video for export.'));
+      const timer = setTimeout(() => {
+        reject(new Error('Video load timed out. Please try a smaller clip or MP4 file.'));
+      }, 10000);
+      videoEl.onloadeddata = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      videoEl.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error('Could not decode source video for export.'));
+      };
     });
-    videoEl.currentTime = clip.start;
+    videoEl.currentTime = Math.max(0, clip.start);
     await new Promise<void>((res) => {
       if (!videoEl) return res();
+      const timer = setTimeout(res, 5000);
       const onSeek = () => {
+        clearTimeout(timer);
         videoEl?.removeEventListener('seeked', onSeek);
         res();
       };
@@ -1281,8 +1307,9 @@ export async function buildProjectZip(params: {
   renderedClips: Map<number, { blob: Blob; ext: string; thumbnailDataUrl: string }>;
   postingStartIso: string;
   postingIntervalHours: number;
+  onProgress?: (pct: number) => void;
 }): Promise<Blob> {
-  const { project, renderedClips, postingStartIso, postingIntervalHours } = params;
+  const { project, renderedClips, postingStartIso, postingIntervalHours, onProgress } = params;
   const zip = new JSZip();
   const rootName = project.name.replace(/[^\p{L}\p{N}_-]+/gu, '_') || 'ClipSplit_Project';
   const root = zip.folder(rootName)!;
@@ -1367,11 +1394,22 @@ export async function buildProjectZip(params: {
     ].join('\n')
   );
 
-  return zip.generateAsync({ type: 'blob' });
+  return zip.generateAsync(
+    { type: 'blob', streamFiles: true },
+    (metadata) => {
+      if (onProgress) onProgress(Math.round(metadata.percent));
+    }
+  );
 }
 
 interface ClipSplitAndroidBridge {
-  saveBase64File: (base64Data: string, filename: string, mimeType: string) => void;
+  saveBase64File?: (base64Data: string, filename: string, mimeType: string) => void;
+  beginDownload?: (filename: string, mimeType: string) => string;
+  writeDownloadChunk?: (token: string, base64Chunk: string) => boolean;
+  finishDownload?: (token: string) => boolean;
+  abortDownload?: (token: string) => void;
+  setKeepScreenOn?: (keepOn: boolean) => void;
+  vibrateTick?: () => void;
 }
 
 declare global {
@@ -1380,30 +1418,75 @@ declare global {
   }
 }
 
-export function triggerDownloadBlob(blob: Blob, filename: string) {
-  if (typeof window !== 'undefined' && window.ClipSplitAndroid?.saveBase64File) {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const base64 = result.includes(',') ? result.split(',')[1] : '';
-      if (base64) {
-        window.ClipSplitAndroid?.saveBase64File(
-          base64,
-          filename,
-          blob.type || 'application/octet-stream'
-        );
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const step = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(binary);
+}
+
+export async function triggerDownloadBlob(blob: Blob, filename: string): Promise<void> {
+  const bridge = typeof window !== 'undefined' ? window.ClipSplitAndroid : undefined;
+
+  // Streaming chunked save for Android APK — prevents OOM hangs & Binder crashes on large videos/ZIPs
+  if (bridge?.beginDownload && bridge.writeDownloadChunk && bridge.finishDownload) {
+    const token = bridge.beginDownload(filename, blob.type || 'application/octet-stream');
+    if (token) {
+      const CHUNK_SIZE = 256 * 1024; // 256 KB per chunk keeps mobile memory ultra-low
+      try {
+        for (let offset = 0; offset < blob.size; offset += CHUNK_SIZE) {
+          const slice = blob.slice(offset, offset + CHUNK_SIZE);
+          const buf = await slice.arrayBuffer();
+          const ok = bridge.writeDownloadChunk(token, arrayBufferToBase64(buf));
+          if (!ok) {
+            bridge.abortDownload?.(token);
+            throw new Error('Could not write download chunk.');
+          }
+          // Yield to keep mobile UI silky responsive while writing
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        bridge.finishDownload(token);
+        return;
+      } catch (err) {
+        bridge.abortDownload?.(token);
+        console.error('Android chunked download error:', err);
+        throw err;
       }
-    };
-    reader.readAsDataURL(blob);
+    }
+  }
+
+  // Fallback for older APK builds
+  if (bridge?.saveBase64File) {
+    await new Promise<void>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        const base64 = result.includes(',') ? result.split(',')[1] : '';
+        if (base64) {
+          bridge.saveBase64File?.(base64, filename, blob.type || 'application/octet-stream');
+        }
+        resolve();
+      };
+      reader.onerror = () => resolve();
+      reader.readAsDataURL(blob);
+    });
     return;
   }
 
+  // Standard web browser download (mobile & desktop safe)
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 6000);
 }

@@ -64,30 +64,76 @@ export function CanvasPreview() {
     }
   }, [isPlaying, project.source.isDemo, project.source.objectUrl]);
 
+  const projectRef = useRef(project);
+  projectRef.current = project;
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+  const platformRef = useRef(platform);
+  platformRef.current = platform;
+  const clipRef = useRef(clip);
+  clipRef.current = clip;
+
+  // Static redraw whenever clip, design, or scrubbed time changes (paused state)
   useEffect(() => {
-    if (!clip) return;
+    if (!clip || isPlaying) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const drawStatic = () => {
+      renderCompositeFrame({
+        ctx,
+        canvasW: previewW,
+        canvasH: previewH,
+        project: projectRef.current,
+        clip,
+        profile: profileRef.current,
+        platform: platformRef.current,
+        globalTimeSec: timeRef.current,
+        videoElement: videoRef.current,
+        showSafeZones: projectRef.current.design.safeZones,
+      });
+    };
+
+    const rafId = requestAnimationFrame(drawStatic);
+    const settleTimer = setTimeout(() => requestAnimationFrame(drawStatic), 180);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(settleTimer);
+    };
+  }, [clip, isPlaying, previewW, previewH, project, profile, platform, currentTimeSec]);
+
+  // Dedicated smooth 60 FPS playback loop — never torn down by store time updates
+  useEffect(() => {
+    if (!isPlaying || !clip) return;
     let rafId = 0;
     let lastTs = performance.now();
+    let lastStoreSync = 0;
 
-    const draw = (ts: number) => {
+    const loop = (ts: number) => {
       const canvas = canvasRef.current;
-      if (canvas) {
+      const curClip = clipRef.current;
+      const curProj = projectRef.current;
+      if (canvas && curClip) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          if (isPlaying) {
-            const dt = Math.min(0.1, (ts - lastTs) / 1000) * playbackRate;
-            lastTs = ts;
-            let nextT = timeRef.current + dt;
-            if (!project.source.isDemo && videoRef.current && !videoRef.current.paused) {
-              nextT = videoRef.current.currentTime;
+          const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000)) * playbackRate;
+          lastTs = ts;
+          let nextT = timeRef.current + dt;
+          if (!curProj.source.isDemo && videoRef.current && !videoRef.current.paused) {
+            nextT = videoRef.current.currentTime;
+          }
+          if (nextT >= curClip.end) {
+            nextT = curClip.start;
+            if (videoRef.current && !curProj.source.isDemo) {
+              videoRef.current.currentTime = curClip.start;
             }
-            if (nextT >= clip.end) {
-              nextT = clip.start;
-              if (videoRef.current && !project.source.isDemo) {
-                videoRef.current.currentTime = clip.start;
-              }
-            }
-            timeRef.current = nextT;
+          }
+          timeRef.current = nextT;
+          // Throttle React store updates (~15Hz) so canvas stays locked at smooth 60fps
+          if (ts - lastStoreSync >= 66) {
+            lastStoreSync = ts;
             setCurrentTimeSec(nextT);
           }
 
@@ -95,40 +141,25 @@ export function CanvasPreview() {
             ctx,
             canvasW: previewW,
             canvasH: previewH,
-            project,
-            clip,
-            profile,
-            platform,
-            globalTimeSec: timeRef.current,
+            project: curProj,
+            clip: curClip,
+            profile: profileRef.current,
+            platform: platformRef.current,
+            globalTimeSec: nextT,
             videoElement: videoRef.current,
-            showSafeZones: project.design.safeZones,
+            showSafeZones: curProj.design.safeZones,
           });
         }
       }
-      if (isPlaying) {
-        rafId = requestAnimationFrame(draw);
-      }
+      rafId = requestAnimationFrame(loop);
     };
 
-    rafId = requestAnimationFrame(draw);
-    const settleTimer = setTimeout(() => requestAnimationFrame(draw), 220);
-
+    rafId = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(rafId);
-      clearTimeout(settleTimer);
+      setCurrentTimeSec(timeRef.current);
     };
-  }, [
-    clip,
-    isPlaying,
-    playbackRate,
-    previewW,
-    previewH,
-    project,
-    profile,
-    platform,
-    currentTimeSec,
-    setCurrentTimeSec,
-  ]);
+  }, [isPlaying, clip?.id, playbackRate, previewW, previewH, setCurrentTimeSec]);
 
   if (!clip) {
     return (
@@ -168,19 +199,19 @@ export function CanvasPreview() {
         />
       )}
 
-      {/* Top Clip Selector Bar — Big Touch Targets */}
-      <div className="flex w-full max-w-[600px] flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2">
+      {/* Top Clip Selector Bar — Big 3D Glass Controls */}
+      <div className="flex w-full max-w-[660px] flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Previous part"
             disabled={clip.index <= 1}
             onClick={() => setSelectedClipIndex(Math.max(1, clip.index - 1))}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] text-slate-700 dark:text-[#E8ECF8] disabled:opacity-40 hover:border-[#7C5CFF]"
+            className="btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl disabled:opacity-40"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-6 w-6" />
           </button>
-          <span className="min-w-[96px] sm:min-w-[112px] text-center text-base font-bold text-slate-900 dark:text-[#E8ECF8] tabular-nums whitespace-nowrap">
+          <span className="min-w-[114px] sm:min-w-[132px] text-center text-xl font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
             {partLabel}
           </span>
           <button
@@ -188,15 +219,15 @@ export function CanvasPreview() {
             aria-label="Next part"
             disabled={clip.index >= project.clips.length}
             onClick={() => setSelectedClipIndex(Math.min(project.clips.length, clip.index + 1))}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] text-slate-700 dark:text-[#E8ECF8] disabled:opacity-40 hover:border-[#7C5CFF]"
+            className="btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl disabled:opacity-40"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-[#8B94B3] tabular-nums">
-          <span className="font-medium whitespace-nowrap">{project.design.canvas.ratio}</span>
-          <span aria-hidden="true" className="hidden sm:inline">·</span>
+        <div className="flex items-center gap-2.5 text-sm font-bold text-slate-600 dark:text-sky-200 tabular-nums">
+          <span className="whitespace-nowrap">{project.design.canvas.ratio}</span>
+          <span aria-hidden="true" className="hidden sm:inline text-sky-400">·</span>
           <span className="hidden sm:inline whitespace-nowrap">
             {project.design.canvas.w}×{project.design.canvas.h}
           </span>
@@ -204,29 +235,27 @@ export function CanvasPreview() {
             type="button"
             aria-pressed={project.design.safeZones}
             onClick={() => updateDesign((d) => { d.safeZones = !d.safeZones; })}
-            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap ${
-              project.design.safeZones
-                ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD]'
-                : 'border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] text-slate-700 dark:text-[#E8ECF8] hover:border-[#7C5CFF]'
+            className={`inline-flex min-h-[46px] items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap ${
+              project.design.safeZones ? 'btn-3d-active' : 'btn-3d-glass'
             }`}
           >
-            <Shield className="h-4 w-4" />
+            <Shield className="h-4 w-4 text-sky-600 dark:text-sky-300" />
             Safe zones
           </button>
         </div>
       </div>
 
-      {/* Live Canvas Stage */}
-      <div className="relative flex w-full items-center justify-center py-1">
+      {/* Live Canvas Stage — Soft Glowing Glass Frame */}
+      <div className="relative flex w-full items-center justify-center py-1.5">
         <div
-          className={`relative overflow-hidden shadow-2xl border border-slate-300/70 dark:border-[#262E48] bg-[#0B0F1A] transition-all duration-300 ${
-            aspect < 0.8 ? 'rounded-[30px]' : 'rounded-2xl'
+          className={`relative overflow-hidden border-2 border-white/90 dark:border-sky-300/35 bg-[#0B0F1A] shadow-[0_24px_60px_-14px_rgba(14,165,233,0.38)] transition-all duration-300 ${
+            aspect < 0.8 ? 'rounded-[34px]' : 'rounded-3xl'
           }`}
           style={{
-            maxHeight: '43vh',
+            maxHeight: '41vh',
             aspectRatio: `${project.design.canvas.w} / ${project.design.canvas.h}`,
-            width: aspect >= 1 ? 'min(100%, 620px)' : 'auto',
-            height: aspect >= 1 ? 'auto' : 'min(43vh, 420px)',
+            width: aspect >= 1 ? 'min(100%, 660px)' : 'auto',
+            height: aspect >= 1 ? 'auto' : 'min(41vh, 390px)',
           }}
         >
           <canvas
@@ -239,38 +268,38 @@ export function CanvasPreview() {
         </div>
       </div>
 
-      {/* Big, Smooth Transport Controls */}
-      <div className="flex w-full max-w-[660px] flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-sm">
-        <div className="flex items-center gap-2">
+      {/* Big, Smooth 3D Glass Transport Controls */}
+      <div className="glass-card flex w-full max-w-[700px] flex-col sm:flex-row items-center justify-between gap-3 rounded-3xl px-4 sm:px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Step back frame"
-            onClick={() => stepFrame(-1 / 30)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+            onClick={() => stepFrame(-1 / (project.exportSettings.fps === '60' ? 60 : 30))}
+            className="btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl"
           >
-            <SkipBack className="h-5 w-5" />
+            <SkipBack className="h-6 w-6" />
           </button>
           <button
             type="button"
             aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
             onClick={() => setIsPlaying(!isPlaying)}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] text-white shadow-lg shadow-[#7C5CFF]/30 hover:opacity-95"
+            className="btn-3d-primary inline-flex h-16 w-16 items-center justify-center rounded-full"
           >
-            {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 ml-0.5" />}
+            {isPlaying ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7 ml-0.5" />}
           </button>
           <button
             type="button"
             aria-label="Step forward frame"
-            onClick={() => stepFrame(1 / 30)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+            onClick={() => stepFrame(1 / (project.exportSettings.fps === '60' ? 60 : 30))}
+            className="btn-3d-glass inline-flex h-13 w-13 items-center justify-center rounded-2xl"
           >
-            <SkipForward className="h-5 w-5" />
+            <SkipForward className="h-6 w-6" />
           </button>
         </div>
 
         {/* Clip-local scrubber */}
-        <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-2.5 min-w-0">
-          <span className="shrink-0 font-mono text-sm font-medium text-slate-700 dark:text-[#E8ECF8] tabular-nums">
+        <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-3 min-w-0">
+          <span className="shrink-0 font-mono text-sm font-bold text-slate-900 dark:text-white tabular-nums">
             {formatTime(clipLocalTime, false, 'latin')}
           </span>
           <input
@@ -286,17 +315,17 @@ export function CanvasPreview() {
             }}
             className="min-w-0 flex-1"
           />
-          <span className="shrink-0 font-mono text-sm font-medium text-slate-500 dark:text-[#8B94B3] tabular-nums">
+          <span className="shrink-0 font-mono text-sm font-bold text-slate-600 dark:text-sky-200 tabular-nums">
             {formatTime(clip.duration, false, 'latin')}
           </span>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2">
+        <div className="hidden sm:flex items-center gap-2.5">
           <select
             aria-label="Playback speed"
             value={playbackRate}
             onChange={(e) => setPlaybackRate(Number(e.target.value))}
-            className="h-10 rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#1A2138] px-2.5 font-mono text-sm font-semibold text-slate-700 dark:text-[#E8ECF8]"
+            className="h-11 rounded-2xl border border-white/85 dark:border-sky-300/25 bg-white/75 dark:bg-slate-800/75 px-3 font-mono text-sm font-extrabold text-slate-900 dark:text-white shadow-sm"
           >
             <option value={0.5}>0.5x</option>
             <option value={1}>1x</option>
@@ -308,7 +337,7 @@ export function CanvasPreview() {
             type="button"
             aria-label={project.design.enhance.mute ? 'Unmute audio' : 'Mute audio'}
             onClick={() => updateDesign((d) => { d.enhance.mute = !d.enhance.mute; })}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-[#8B94B3] hover:bg-slate-100 dark:hover:bg-[#1A2138]"
+            className="btn-3d-glass inline-flex h-11 w-11 items-center justify-center rounded-2xl"
           >
             {project.design.enhance.mute || volume === 0 ? (
               <VolumeX className="h-5 w-5" />

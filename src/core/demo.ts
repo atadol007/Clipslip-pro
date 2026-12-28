@@ -487,10 +487,10 @@ export function createDemoProject(brandProfileId = 'brand_personal'): Project {
     exportSettings: {
       presetId: 'ig_reels',
       resolution: '1080p',
-      fps: '30',
+      fps: '60',
       container: 'webm',
-      quality: 'balanced',
-      crf: 20,
+      quality: 'high',
+      crf: 18,
       audioNormalize: true,
       nameTemplate: '{project}_part_{n}_of_{total}',
       digits: 'latin',

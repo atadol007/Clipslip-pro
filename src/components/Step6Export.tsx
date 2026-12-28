@@ -28,7 +28,6 @@ import {
 import {
   getRenderedClipsForProject,
   setRenderedClip,
-  setRenderedClipsForProject,
   type RenderedClipEntry,
 } from '../lib/renderedCache';
 import { useActiveBrandProfile, useActiveProject, useAppStore } from '../store/useAppStore';
@@ -44,6 +43,7 @@ export function Step6Export() {
   const addDownloadHistory = useAppStore((s) => s.addDownloadHistory);
   const setCanvasRatio = useAppStore((s) => s.setCanvasRatio);
   const setStep = useAppStore((s) => s.setStep);
+  const openFinishStudio = useAppStore((s) => s.openFinishStudio);
   const addToast = useAppStore((s) => s.addToast);
 
   const [renderingMode, setRenderingMode] = useState<'none' | 'all' | 'single'>('none');
@@ -252,65 +252,6 @@ export function Step6Export() {
     }
   }, [quickDownloadClipIndex, isBusy, project.clips, clearQuickDownloadClip, handleDownloadSingleClip]);
 
-  const handleRenderAllAndZip = async () => {
-    if (enabledClips.length === 0 || isBusy) return;
-    setRenderingMode('all');
-    setZipReady(null);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const nextMap = new Map<number, RenderedClipEntry>(renderedMap);
-
-    try {
-      for (const clip of enabledClips) {
-        if (controller.signal.aborted) break;
-        if (nextMap.has(clip.index)) {
-          // Reuse already-rendered clip for speed
-          continue;
-        }
-        setActiveRenderClipIndex(clip.index);
-        updateClipRenderState(clip.index, { status: 'rendering', progress: 1, error: undefined });
-        try {
-          const result = await exportClipToBlob({
-            project,
-            clip,
-            profile,
-            platform,
-            signal: controller.signal,
-            onProgress: (pct) => updateClipRenderState(clip.index, { progress: pct }),
-          });
-          nextMap.set(clip.index, result);
-          setRenderedClip(project.id, clip.index, result);
-          setRenderedMap(new Map(nextMap));
-          updateClipRenderState(clip.index, {
-            status: 'done',
-            progress: 100,
-            outputSizeBytes: result.blob.size,
-            thumbnailDataUrl: result.thumbnailDataUrl,
-          });
-        } catch (err) {
-          if (controller.signal.aborted) {
-            updateClipRenderState(clip.index, { status: 'pending', progress: 0 });
-            break;
-          }
-          updateClipRenderState(clip.index, {
-            status: 'error',
-            error: err instanceof Error ? err.message : 'Render failed',
-          });
-        }
-      }
-
-      setRenderedClipsForProject(project.id, nextMap);
-      setRenderedMap(new Map(nextMap));
-      if (nextMap.size > 0 && !controller.signal.aborted) {
-        await packageAndSaveZip(nextMap, false);
-      }
-    } finally {
-      setRenderingMode('none');
-      setActiveRenderClipIndex(null);
-      abortRef.current = null;
-    }
-  };
-
   const handleDownloadAllIndividually = async () => {
     const ready = enabledClips.filter((c) => renderedMap.has(c.index));
     if (ready.length === 0) return;
@@ -377,19 +318,22 @@ export function Step6Export() {
           >
             <option value="480p">480p (Small)</option>
             <option value="720p">720p (Balanced)</option>
-            <option value="1080p">1080p (HD)</option>
+            <option value="1080p">1080p (Full HD)</option>
+            <option value="1440p">1440p (2K Crisp)</option>
           </select>
         </div>
         <div>
           <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-[#8B94B3]">Frame rate</label>
           <select
+            aria-label="Frame rate"
             value={es.fps}
             onChange={(e) => updateExportSettings({ fps: e.target.value as typeof es.fps })}
             className="h-11 w-full rounded-xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#0B0F1A] px-3 text-sm"
           >
             <option value="24">24 fps</option>
             <option value="30">30 fps</option>
-            <option value="source">Source</option>
+            <option value="60">60 fps (Smooth)</option>
+            <option value="source">Source (up to 60 fps)</option>
           </select>
         </div>
       </div>
@@ -460,15 +404,13 @@ export function Step6Export() {
           <button
             type="button"
             disabled={enabledClips.length === 0 || buildingZip}
-            onClick={handleRenderAllAndZip}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] py-3 text-sm font-bold text-white shadow-lg shadow-[#7C5CFF]/25 hover:opacity-95 disabled:opacity-60"
+            onClick={() => openFinishStudio(true)}
+            className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7C5CFF] to-[#3B82F6] py-3 text-sm font-bold text-white shadow-lg shadow-[#7C5CFF]/25 hover:opacity-95 disabled:opacity-60"
           >
             {buildingZip ? <Loader2 className="h-5 w-5 animate-spin" /> : <Package className="h-5 w-5" />}
             {renderedCount === enabledClips.length && enabledClips.length > 0
-              ? `Rebuild ZIP for all ${enabledClips.length} clips`
-              : renderedCount > 0
-              ? `Render remaining & ZIP all (${renderedCount}/${enabledClips.length} ready)`
-              : `Render & download all ${enabledClips.length} clips (ZIP)`}
+              ? `Open Download Studio (${enabledClips.length} ready)`
+              : `Finish & Create ${enabledClips.length} Clips (${es.fps === 'source' ? '60' : es.fps} FPS)`}
           </button>
         ) : (
           <button

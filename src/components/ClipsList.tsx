@@ -8,30 +8,30 @@ export function ClipsList() {
   const setSelectedClipIndex = useAppStore((s) => s.setSelectedClipIndex);
   const toggleClipEnabled = useAppStore((s) => s.toggleClipEnabled);
   const requestQuickDownloadClip = useAppStore((s) => s.requestQuickDownloadClip);
-  const setStep = useAppStore((s) => s.setStep);
+  const openFinishStudio = useAppStore((s) => s.openFinishStudio);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-bold text-slate-900 dark:text-[#E8ECF8]">
+        <span className="text-lg font-extrabold text-slate-900 dark:text-white">
           Clips ({project.clips.length})
         </span>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-slate-500 dark:text-[#8B94B3] tabular-nums">
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-bold text-slate-600 dark:text-sky-200 tabular-nums">
             {project.clips.filter((c) => c.enabled).length} enabled
           </span>
           <button
             type="button"
-            onClick={() => setStep(6)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#7C5CFF]/40 bg-[#7C5CFF]/12 px-3 py-1.5 text-xs font-semibold text-[#7C5CFF] dark:text-[#C4B5FD] hover:bg-[#7C5CFF]/20 whitespace-nowrap"
+            onClick={() => openFinishStudio(true)}
+            className="btn-3d-primary inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-4 w-4" />
             Download all
           </button>
         </div>
       </div>
 
-      <div className="flex gap-2.5 overflow-x-auto pb-2 lg:flex-col lg:max-h-72 lg:overflow-y-auto lg:pr-1 smooth-scroll">
+      <div className="flex gap-3 overflow-x-auto pb-2 lg:flex-col lg:max-h-80 lg:overflow-y-auto lg:pr-1 smooth-scroll">
         {project.clips.map((clip) => {
           const isSelected = clip.index === selectedClipIndex;
           const lbl = formatPartLabel(
@@ -44,10 +44,10 @@ export function ClipsList() {
           return (
             <div
               key={clip.id}
-              className={`group flex min-w-[248px] lg:min-w-0 items-center gap-1.5 rounded-xl border px-3.5 py-3 transition-all duration-150 ${
+              className={`group flex min-w-[262px] lg:min-w-0 items-center gap-2 rounded-2xl px-4 py-3.5 transition-all duration-150 ${
                 isSelected
-                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 shadow-sm'
-                  : 'border-slate-200 dark:border-[#262E48] bg-slate-50/80 dark:bg-[#0B0F1A]/60 hover:border-[#7C5CFF]/60'
+                  ? 'btn-3d-active'
+                  : 'glass-card hover:border-sky-400/75'
               } ${!clip.enabled ? 'opacity-50' : ''}`}
             >
               <button
@@ -55,7 +55,7 @@ export function ClipsList() {
                 onClick={() => setSelectedClipIndex(clip.index)}
                 className="min-w-0 flex-1 text-left"
               >
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-[#E8ECF8]">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
                   <span className="truncate">{lbl}</span>
                   {clip.status === 'done' && (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -67,14 +67,14 @@ export function ClipsList() {
                     <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
                   )}
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-[#8B94B3] tabular-nums">
+                <div className="mt-1 flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-600 dark:text-sky-200/80 tabular-nums">
                   <span>{formatTime(clip.start)}–{formatTime(clip.end)}</span>
                   <span aria-hidden="true">·</span>
                   <span>{clip.duration.toFixed(1)}s</span>
                   {clip.extraSeconds > 0 && <span>+{clip.extraSeconds}s</span>}
                 </div>
                 {clip.metadata.selectedTitle && (
-                  <div className="mt-1 truncate text-xs text-slate-600 dark:text-[#8B94B3]">
+                  <div className="mt-1 truncate text-xs font-medium text-slate-700 dark:text-slate-300">
                     {clip.metadata.selectedTitle}
                   </div>
                 )}
@@ -85,7 +85,7 @@ export function ClipsList() {
                 aria-label={`Download ${lbl}`}
                 title={`Download ${lbl}`}
                 onClick={() => requestQuickDownloadClip(clip.index)}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#7C5CFF] dark:text-[#C4B5FD] hover:bg-[#7C5CFF]/15"
+                className="btn-3d-glass inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sky-600 dark:text-sky-300"
               >
                 <Download className="h-4 w-4" />
               </button>
@@ -94,7 +94,7 @@ export function ClipsList() {
                 type="button"
                 aria-label={clip.enabled ? `Disable ${lbl}` : `Enable ${lbl}`}
                 onClick={() => toggleClipEnabled(clip.index)}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-200/70 dark:hover:bg-[#1A2138] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+                className="btn-3d-glass inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300"
               >
                 {clip.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
               </button>

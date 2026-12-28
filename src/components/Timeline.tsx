@@ -69,37 +69,37 @@ export function Timeline() {
   const playheadPct = Math.max(0, Math.min(100, (currentTimeSec / totalDur) * 100));
 
   return (
-    <div className="w-full rounded-2xl border border-slate-200 dark:border-[#262E48] bg-white dark:bg-[#121829] p-3.5 sm:p-4 shadow-sm">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-500 dark:text-[#8B94B3] tabular-nums min-w-0">
-          <span className="font-bold text-slate-900 dark:text-[#E8ECF8] whitespace-nowrap">Timeline</span>
-          <span aria-hidden="true">·</span>
-          <span className="whitespace-nowrap font-medium">
+    <div className="glass-card w-full rounded-3xl p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-600 dark:text-sky-200 tabular-nums min-w-0">
+          <span className="text-base font-extrabold text-slate-900 dark:text-white whitespace-nowrap">Timeline</span>
+          <span aria-hidden="true" className="text-sky-400">·</span>
+          <span className="whitespace-nowrap font-bold">
             {project.clips.length} <span className="hidden sm:inline">sequential </span>parts
           </span>
-          <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline whitespace-nowrap">{formatTime(totalDur, false, 'latin')} total</span>
+          <span aria-hidden="true" className="hidden sm:inline text-sky-400">·</span>
+          <span className="hidden sm:inline whitespace-nowrap font-semibold">{formatTime(totalDur, false, 'latin')} total</span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Zoom out timeline"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+            className="btn-3d-glass inline-flex h-12 w-12 items-center justify-center rounded-2xl"
           >
-            <ZoomOut className="h-4 w-4" />
+            <ZoomOut className="h-5 w-5" />
           </button>
-          <span className="w-9 text-center font-mono text-xs font-semibold text-slate-600 dark:text-[#8B94B3] tabular-nums">
+          <span className="w-11 text-center font-mono text-sm font-extrabold text-slate-800 dark:text-white tabular-nums">
             {zoom}x
           </span>
           <button
             type="button"
             aria-label="Zoom in timeline"
             onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(1))))}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-[#262E48] text-slate-600 dark:text-[#8B94B3] hover:border-[#7C5CFF] hover:text-slate-900 dark:hover:text-[#E8ECF8]"
+            className="btn-3d-glass inline-flex h-12 w-12 items-center justify-center rounded-2xl"
           >
-            <ZoomIn className="h-4 w-4" />
+            <ZoomIn className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -115,24 +115,24 @@ export function Timeline() {
             setHoverInfo(null);
           }}
           style={{ width: `${zoom * 100}%`, minWidth: '100%' }}
-          className="relative h-20 cursor-pointer select-none overflow-hidden rounded-xl border border-slate-200 dark:border-[#262E48] bg-slate-50 dark:bg-[#0B0F1A] transition-[width] duration-200"
+          className="relative h-28 cursor-pointer select-none overflow-hidden rounded-2xl border-2 border-white/85 dark:border-sky-300/25 bg-sky-50/75 dark:bg-slate-950/60 shadow-inner transition-[width] duration-200"
         >
           {hoverInfo && (
             <div
               style={{ left: `${hoverInfo.xPct}%` }}
-              className="pointer-events-none absolute top-1.5 z-30 -translate-x-1/2 rounded-lg bg-[#0B0F1A]/95 px-2.5 py-1 font-mono text-xs text-white shadow-lg"
+              className="pointer-events-none absolute top-1.5 z-30 -translate-x-1/2 rounded-xl bg-slate-900/90 px-3 py-1 font-mono text-xs font-bold text-white shadow-lg"
             >
               {hoverInfo.label}
             </div>
           )}
 
           {/* Background Waveform */}
-          <div className="pointer-events-none absolute inset-0 flex items-center gap-[2px] px-1 opacity-30">
+          <div className="pointer-events-none absolute inset-0 flex items-center gap-[2px] px-1 opacity-40">
             {bars.map((amp, i) => (
               <div
                 key={i}
-                className="flex-1 rounded-full bg-indigo-400 dark:bg-[#7C5CFF]"
-                style={{ height: `${Math.round(amp * 74)}%` }}
+                className="flex-1 rounded-full bg-gradient-to-t from-sky-500 to-indigo-400"
+                style={{ height: `${Math.round(amp * 76)}%` }}
               />
             ))}
           </div>
@@ -153,22 +153,22 @@ export function Timeline() {
               <div
                 key={clip.id}
                 style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                className={`absolute inset-y-0 transition-colors duration-150 border-r border-slate-300 dark:border-[#262E48] ${
+                className={`absolute inset-y-0 transition-colors duration-150 border-r border-white/80 dark:border-sky-300/20 ${
                   !clip.enabled
                     ? 'bg-slate-400/20 opacity-45'
                     : isSelected
-                    ? 'bg-[#7C5CFF]/32 ring-2 ring-inset ring-[#7C5CFF]'
+                    ? 'bg-gradient-to-b from-sky-400/40 to-indigo-500/30 ring-2 ring-inset ring-sky-500 shadow-[inset_0_0_20px_rgba(56,189,248,0.45)]'
                     : i % 2 === 0
-                    ? 'bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25'
-                    : 'bg-[#7C5CFF]/12 hover:bg-[#7C5CFF]/22'
+                    ? 'bg-sky-400/12 hover:bg-sky-400/24'
+                    : 'bg-indigo-400/12 hover:bg-indigo-400/24'
                 }`}
               >
-                <div className="flex h-full flex-col justify-between px-2.5 pt-3 pb-1.5 overflow-hidden">
-                  <span className="truncate text-xs font-bold text-slate-900 dark:text-[#E8ECF8]">
+                <div className="flex h-full flex-col justify-between px-2.5 pt-3.5 pb-2.5 overflow-hidden">
+                  <span className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
                     {lbl}
                     {clip.flaggedShort ? ' · short' : ''}
                   </span>
-                  <span className="truncate font-mono text-[11px] font-medium text-slate-600 dark:text-[#8B94B3] tabular-nums">
+                  <span className="truncate font-mono text-xs font-bold text-slate-700 dark:text-sky-200 tabular-nums">
                     {clip.duration.toFixed(0)}s
                   </span>
                 </div>
@@ -182,23 +182,23 @@ export function Timeline() {
                       (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);
                       setDraggingClipIdx(clip.index);
                     }}
-                    className="touch-none absolute right-[-8px] top-0 bottom-0 z-20 w-[16px] cursor-col-resize bg-transparent hover:bg-[#7C5CFF]/60"
+                    className="touch-none absolute right-[-11px] top-0 bottom-0 z-20 w-[22px] cursor-col-resize bg-transparent hover:bg-sky-500/55"
                   />
                 )}
               </div>
             );
           })}
 
-          {/* Playhead line */}
+          {/* Luminous Playhead line */}
           <div
             style={{ left: `${playheadPct}%` }}
-            className="pointer-events-none absolute inset-y-0 z-20 w-[2.5px] bg-white shadow-[0_0_10px_rgba(124,92,255,0.95)]"
+            className="pointer-events-none absolute inset-y-0 z-20 w-[3px] bg-sky-500 shadow-[0_0_12px_rgba(14,165,233,0.95)]"
           >
-            <div className="absolute -left-[4.5px] -top-[2px] h-2.5 w-2.5 rounded-full bg-white ring-2 ring-[#7C5CFF]" />
+            <div className="absolute -left-[5px] -top-[2px] h-3 w-3 rounded-full bg-white ring-2 ring-sky-500 shadow-md" />
           </div>
         </div>
       </div>
-      <p className="mt-2 text-xs text-slate-500 dark:text-[#8B94B3]">
+      <p className="mt-2.5 text-xs font-semibold text-slate-600 dark:text-sky-200/80">
         Tap any part to preview. Drag dividers to resize cleanly.
       </p>
     </div>
