@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ClipSplit Pro</string>
+    <string name="title_activity_main">ClipSplit Pro</string>
+    <string name="package_name">com.clipsplit.pro</string>
+    <string name="custom_url_scheme">com.clipsplit.pro</string>
+</resources>

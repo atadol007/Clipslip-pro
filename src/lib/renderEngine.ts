@@ -1370,7 +1370,34 @@ export async function buildProjectZip(params: {
   return zip.generateAsync({ type: 'blob' });
 }
 
+interface ClipSplitAndroidBridge {
+  saveBase64File: (base64Data: string, filename: string, mimeType: string) => void;
+}
+
+declare global {
+  interface Window {
+    ClipSplitAndroid?: ClipSplitAndroidBridge;
+  }
+}
+
 export function triggerDownloadBlob(blob: Blob, filename: string) {
+  if (typeof window !== 'undefined' && window.ClipSplitAndroid?.saveBase64File) {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.split(',')[1] : '';
+      if (base64) {
+        window.ClipSplitAndroid?.saveBase64File(
+          base64,
+          filename,
+          blob.type || 'application/octet-stream'
+        );
+      }
+    };
+    reader.readAsDataURL(blob);
+    return;
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

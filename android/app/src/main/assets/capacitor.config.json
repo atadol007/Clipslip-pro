@@ -1,0 +1,13 @@
+{
+	"appId": "com.clipsplit.pro",
+	"appName": "ClipSplit Pro",
+	"webDir": "dist",
+	"backgroundColor": "#0B0F1A",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#0B0F1A"
+	}
+}
