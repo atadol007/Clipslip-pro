@@ -1,0 +1,6 @@
+{
+  "name": "ClipSplit Pro",
+  "description": "Split long videos into sequential, frame-accurate parts with custom ratios, backgrounds, brand profile badges, captions, AI titles and hashtags, and ZIP export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
